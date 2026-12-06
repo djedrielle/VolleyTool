@@ -25,7 +25,7 @@ export async function registrarMetrics(app: FastifyInstance): Promise<void> {
   const core = new CoreClientLocal();
 
   const proyeccion = new ProyeccionService(acciones, sets, agregados, tablas, core);
-  const consultas = new ConsultasService(agregados, tablas);
+  const consultas = new ConsultasService(agregados, tablas, core);
   const captura = new CapturaService(acciones, sets, alineaciones, proyeccion);
 
   await app.register(capturaRoutes(captura), { prefix: '/captura' });

@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { PlantillaService } from '../Logic/administracion/plantilla.service.js';
-import type { NuevaPlantilla } from '../Logic/dominio/plantilla.js';
+import type { NuevaPlantilla, FiltrosPlantilla } from '../Logic/dominio/plantilla.js';
 import { requireRole } from '../../shared/http/auth.js';
 
 export function plantillaRoutes(service: PlantillaService) {
   return async function (app: FastifyInstance): Promise<void> {
-    app.get('/', async () => service.listar());
+    // Acotable por equipo, torneo o jugador.
+    app.get<{ Querystring: FiltrosPlantilla }>('/', async (req) => service.listar(req.query));
 
     app.get<{ Params: { id: string } }>('/:id', async (req) =>
       service.obtener(req.params.id),

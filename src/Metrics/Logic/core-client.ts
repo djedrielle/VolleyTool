@@ -16,4 +16,8 @@ export interface PartidoDeCore {
 export interface CoreClient {
   obtenerPartido(id: string): Promise<PartidoDeCore | null>;
   partidosDeTorneo(torneoId: string): Promise<PartidoDeCore[]>;
+  // El estado del partido lo manda Core, pero quien se entera de que
+  // terminó es Metrics, que es donde se cierran los sets. Por eso se lo
+  // avisa de vuelta por el mismo puerto.
+  marcarFinalizado(partidoId: string): Promise<void>;
 }

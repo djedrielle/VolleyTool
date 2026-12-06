@@ -19,6 +19,11 @@ export function capturaRoutes(service: CapturaService) {
       async (req) => service.setsDePartido(req.params.partidoId),
     );
 
+    // Los sets de varios partidos en una sola llamada: ?partidoIds=a,b,c
+    app.get<{ Querystring: { partidoIds?: string } }>('/sets', async (req) =>
+      service.setsDePartidos((req.query.partidoIds ?? '').split(',').filter(Boolean)),
+    );
+
     // `rotacion` es opcional en el body: si no viene, la captura la deduce.
     app.post<{
       Params: { setId: string };

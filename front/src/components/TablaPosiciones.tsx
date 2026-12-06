@@ -10,7 +10,7 @@ type Props = {
 export function TablaPosiciones({ filas, nombreDe, equipoResaltado }: Props) {
     return (
         <div className="tabla-envoltura">
-            <table className="table">
+            <table className="tabla">
                 <thead>
                     <tr>
                         <th>#</th>

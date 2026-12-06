@@ -1,4 +1,5 @@
 import { apiGet } from './client';
+import { query } from './metricas';
 
 export type EstadoPartido = 'programado' | 'en_vivo' | 'finalizado' | 'suspendido';
 
@@ -13,8 +14,16 @@ export type Partido = {
     equipoVisitaId: string;
 };
 
-export function listarPartidos(): Promise<Partido[]> {
-    return apiGet<Partido[]>('/partidos');
+export type FiltrosPartido = {
+    torneoId?: string;
+    equipoId?: string;
+    estado?: EstadoPartido;
+};
+
+// El calendario. Los filtros los resuelve el backend: acá no se baja
+// todo para después descartar.
+export function listarPartidos(filtros: FiltrosPartido = {}): Promise<Partido[]> {
+    return apiGet<Partido[]>(`/partidos${query(filtros)}`);
 }
 
 export function obtenerPartido(id: string): Promise<Partido> {

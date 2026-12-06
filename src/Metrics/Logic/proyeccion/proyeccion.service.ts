@@ -10,6 +10,7 @@ import {
 import {
   calcularClasificacion,
   setsGanados,
+  partidoDecidido,
   type FilaClasificacion,
   type ResultadoPartido,
 } from '../dominio/clasificacion.js';
@@ -76,6 +77,22 @@ export class ProyeccionService {
     // La tabla del torneo depende de este partido, así que se recalcula
     // en cascada. Core es quien sabe a qué torneo pertenece.
     const info = await this.core.obtenerPartido(partidoId);
+
+    // Si los sets ya decidieron el partido, se le avisa a Core. La
+    // verdad sigue estando en los sets; esto solo deja el estado del
+    // partido de acuerdo con ellos, para que el calendario y los
+    // filtros no muestren como "programado" algo que ya se jugó.
+    if (info) {
+      const ganados = setsGanados(sets);
+      const decidido = partidoDecidido({
+        equipoCasaId: info.equipoCasaId,
+        equipoVisitaId: info.equipoVisitaId,
+        setsCasa: ganados.casa,
+        setsVisita: ganados.visita,
+      });
+      if (decidido) await this.core.marcarFinalizado(partidoId);
+    }
+
     const tabla = info ? await this.proyectarTorneo(info.torneoId) : [];
 
     return {

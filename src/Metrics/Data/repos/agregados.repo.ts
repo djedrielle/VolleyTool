@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { db as dbCompartida } from '../../../shared/db/client.js';
 import { metricasJugadorPartido } from '../schema/metricas-jugador-partido.js';
 import { metricasEquipoPartido } from '../schema/metricas-equipo-partido.js';
@@ -59,6 +59,63 @@ export class DrizzleAgregadosRepo implements AgregadosEscritura, AgregadosLectur
       .select()
       .from(metricasRotacion)
       .where(eq(metricasRotacion.partidoId, partidoId));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  /* ---- Lecturas de varios partidos a la vez ----
+     Un torneo no es una columna de estas tablas: es el conjunto de sus
+     partidos. Quien consulta resuelve esa lista contra Core y la pasa
+     acá, así el repo sigue sin saber nada del otro dominio. */
+
+  async metricasJugadorDePartidos(partidoIds: string[]): Promise<MetricasJugadorPartido[]> {
+    if (partidoIds.length === 0) return [];
+    const filas = await this.db
+      .select()
+      .from(metricasJugadorPartido)
+      .where(inArray(metricasJugadorPartido.partidoId, partidoIds));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  async metricasEquipoDePartidos(partidoIds: string[]): Promise<MetricasEquipoPartido[]> {
+    if (partidoIds.length === 0) return [];
+    const filas = await this.db
+      .select()
+      .from(metricasEquipoPartido)
+      .where(inArray(metricasEquipoPartido.partidoId, partidoIds));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  async metricasRotacionDePartidos(partidoIds: string[]): Promise<MetricasRotacion[]> {
+    if (partidoIds.length === 0) return [];
+    const filas = await this.db
+      .select()
+      .from(metricasRotacion)
+      .where(inArray(metricasRotacion.partidoId, partidoIds));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  // Todo lo que un jugador lleva registrado, sin importar el torneo.
+  async metricasDeJugador(jugadorId: string): Promise<MetricasJugadorPartido[]> {
+    const filas = await this.db
+      .select()
+      .from(metricasJugadorPartido)
+      .where(eq(metricasJugadorPartido.jugadorId, jugadorId));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  async metricasDeEquipo(equipoId: string): Promise<MetricasEquipoPartido[]> {
+    const filas = await this.db
+      .select()
+      .from(metricasEquipoPartido)
+      .where(eq(metricasEquipoPartido.equipoId, equipoId));
+    return filas.map(({ calculadoEn: _omit, ...m }) => m);
+  }
+
+  async rotacionesDeEquipo(equipoId: string): Promise<MetricasRotacion[]> {
+    const filas = await this.db
+      .select()
+      .from(metricasRotacion)
+      .where(eq(metricasRotacion.equipoId, equipoId));
     return filas.map(({ calculadoEn: _omit, ...m }) => m);
   }
 }

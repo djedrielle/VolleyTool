@@ -1,10 +1,15 @@
-import type { Partido, NuevoPartido, CambiosPartido } from '../dominio/partido.js';
+import type {
+  Partido,
+  NuevoPartido,
+  CambiosPartido,
+  FiltrosPartido,
+} from '../dominio/partido.js';
 import { validarNuevoPartido } from '../dominio/partido.js';
 import { ESTADOS_PARTIDO } from '../dominio/comunes.js';
 import { ErrorValidacion, NoEncontrado } from '../../../shared/errors.js';
 
 export interface PartidoRepo {
-  listar(): Promise<Partido[]>;
+  listar(filtros?: FiltrosPartido): Promise<Partido[]>;
   listarPorTorneo(torneoId: string): Promise<Partido[]>;
   obtener(id: string): Promise<Partido | null>;
   // Inserta el partido y sus dos equipos juntos (transacción en el repo).
@@ -15,8 +20,8 @@ export interface PartidoRepo {
 export class PartidoService {
   constructor(private readonly repo: PartidoRepo) {}
 
-  listar(): Promise<Partido[]> {
-    return this.repo.listar();
+  listar(filtros: FiltrosPartido = {}): Promise<Partido[]> {
+    return this.repo.listar(filtros);
   }
 
   listarPorTorneo(torneoId: string): Promise<Partido[]> {

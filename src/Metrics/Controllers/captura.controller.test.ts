@@ -38,6 +38,9 @@ class SetsFalso implements SetPartidoRepo {
   async listarPorPartido(partidoId: string) {
     return this.datos.filter((s) => s.partidoId === partidoId);
   }
+  async listarPorPartidos(partidoIds: string[]) {
+    return this.datos.filter((s) => partidoIds.includes(s.partidoId));
+  }
   async cerrar(id: string, marcador: { puntosCasa: number; puntosVisita: number }) {
     const s = this.datos.find((x) => x.id === id);
     if (!s) return null;

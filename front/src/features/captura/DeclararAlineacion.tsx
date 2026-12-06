@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { alineacionDeSet, declararAlineacion, type JugadorAlineado } from '../../api/captura';
-import { usePlantilla } from './usePlantilla';
+import { usePlantilla } from '../equipos/usePlantilla';
 
 // La cancha se dibuja como se ve desde la banca: la red arriba, con los
 // delanteros (4-3-2) al frente y los zagueros (5-6-1) atrás.

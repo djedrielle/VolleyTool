@@ -135,3 +135,105 @@ export interface MetricasEquipoPartido extends Contadores {
   equipoId: string;
   partidoId: string;
 }
+
+/* ---------------------------- TOTALES ----------------------------
+   Los agregados se guardan POR PARTIDO, que es el grano en que se
+   calculan. Pero casi toda la plataforma pregunta por el TORNEO: la
+   ficha del jugador, el rendimiento del equipo, la tabla de máximas
+   anotadoras. Sumar esas filas es aritmética pura, así que vive acá y
+   no en SQL: se prueba sin base de datos y sirve sobre cualquier
+   conjunto de filas (un torneo, una temporada, toda la carrera). */
+
+export function sumarContadores(filas: Contadores[]): Contadores {
+  const total = contadoresVacios();
+  for (const f of filas) {
+    for (const clave of Object.keys(total) as (keyof Contadores)[]) {
+      total[clave] += f[clave];
+    }
+  }
+  return total;
+}
+
+// Los puntos que anota alguien son los que cierra con sus propias
+// acciones: remate, ace y bloqueo. Los puntos por error del rival no se
+// le atribuyen a nadie, igual que en contarPorRotacion.
+export function puntosDe(c: Contadores): number {
+  return c.ataquesPuntoDirecto + c.aces + c.bloqueosPuntoDirecto;
+}
+
+export interface TotalesJugador extends Contadores {
+  jugadorId: string;
+  equipoId: string;
+  partidos: number;
+  setsJugados: number;
+  puntos: number;
+}
+
+function agrupar<T>(filas: T[], llave: (f: T) => string): Map<string, T[]> {
+  const grupos = new Map<string, T[]>();
+  for (const f of filas) {
+    const suyas = grupos.get(llave(f));
+    if (suyas) suyas.push(f);
+    else grupos.set(llave(f), [f]);
+  }
+  return grupos;
+}
+
+export function totalizarPorJugador(filas: MetricasJugadorPartido[]): TotalesJugador[] {
+  return [...agrupar(filas, (f) => f.jugadorId)].map(([jugadorId, suyas]) => {
+    const contadores = sumarContadores(suyas);
+    return {
+      ...contadores,
+      jugadorId,
+      // Dentro de un torneo el equipo es siempre el mismo; si las filas
+      // cruzan torneos, queda el del último partido de la lista.
+      equipoId: suyas[suyas.length - 1]!.equipoId,
+      partidos: suyas.length,
+      setsJugados: suyas.reduce((n, f) => n + f.setsJugados, 0),
+      puntos: puntosDe(contadores),
+    };
+  });
+}
+
+export interface TotalesEquipo extends Contadores {
+  equipoId: string;
+  partidos: number;
+  puntos: number;
+}
+
+export function totalizarPorEquipo(filas: MetricasEquipoPartido[]): TotalesEquipo[] {
+  return [...agrupar(filas, (f) => f.equipoId)].map(([equipoId, suyas]) => {
+    const contadores = sumarContadores(suyas);
+    return { ...contadores, equipoId, partidos: suyas.length, puntos: puntosDe(contadores) };
+  });
+}
+
+export interface TotalesRotacion {
+  equipoId: string;
+  rotacion: number;
+  ataques: number;
+  puntosDirectos: number;
+  puntosTotales: number;
+  partidos: number;
+}
+
+// Siempre devuelve las 6 rotaciones de cada equipo, aunque alguna no
+// tenga datos: el gráfico de barras necesita las 6 columnas para que se
+// pueda comparar de un vistazo.
+export function totalizarPorRotacion(filas: MetricasRotacion[]): TotalesRotacion[] {
+  const totales: TotalesRotacion[] = [];
+  for (const [equipoId, suyas] of agrupar(filas, (f) => f.equipoId)) {
+    for (let rotacion = 1; rotacion <= 6; rotacion++) {
+      const deLaRotacion = suyas.filter((f) => f.rotacion === rotacion);
+      totales.push({
+        equipoId,
+        rotacion,
+        ataques: deLaRotacion.reduce((n, f) => n + f.ataques, 0),
+        puntosDirectos: deLaRotacion.reduce((n, f) => n + f.puntosDirectos, 0),
+        puntosTotales: deLaRotacion.reduce((n, f) => n + f.puntosTotales, 0),
+        partidos: deLaRotacion.length,
+      });
+    }
+  }
+  return totales;
+}

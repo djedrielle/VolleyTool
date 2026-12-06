@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { abrirSet, type SetPartido } from '../../api/captura';
 import type { Partido } from '../../api/partidos';
-import { useSets } from './useSets';
+import { useSets } from '../partidos/useSets';
 
 type Props = {
     partido: Partido;

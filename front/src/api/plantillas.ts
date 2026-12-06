@@ -1,4 +1,5 @@
 import { apiGet } from './client';
+import { query } from './metricas';
 
 export type Posicion = 'armador' | 'opuesto' | 'central' | 'punta' | 'libero';
 
@@ -16,6 +17,12 @@ export type Plantilla = {
     hasta: string | null;
 };
 
-export function listarPlantillas(): Promise<Plantilla[]> {
-    return apiGet<Plantilla[]>('/plantillas');
+export type FiltrosPlantilla = {
+    equipoId?: string;
+    torneoId?: string;
+    jugadorId?: string;
+};
+
+export function listarPlantillas(filtros: FiltrosPlantilla = {}): Promise<Plantilla[]> {
+    return apiGet<Plantilla[]>(`/plantillas${query(filtros)}`);
 }

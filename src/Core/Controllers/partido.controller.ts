@@ -1,11 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import type { PartidoService } from '../Logic/administracion/partido.service.js';
-import type { NuevoPartido, CambiosPartido } from '../Logic/dominio/partido.js';
+import type {
+  NuevoPartido,
+  CambiosPartido,
+  FiltrosPartido,
+} from '../Logic/dominio/partido.js';
 import { requireRole } from '../../shared/http/auth.js';
 
 export function partidoRoutes(service: PartidoService) {
   return async function (app: FastifyInstance): Promise<void> {
-    app.get('/', async () => service.listar());
+    // El calendario, acotable por torneo, equipo o estado.
+    app.get<{ Querystring: FiltrosPartido }>('/', async (req) => service.listar(req.query));
 
     app.get<{ Params: { id: string } }>('/:id', async (req) =>
       service.obtener(req.params.id),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { usePartidos } from './usePartidos';
+import { usePartidos } from '../partidos/usePartidos';
 import { useEquipos } from '../equipos/useEquipos';
 import type { EstadoPartido } from '../../api/partidos';
 

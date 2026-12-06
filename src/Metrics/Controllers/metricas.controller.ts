@@ -38,5 +38,30 @@ export function metricasRoutes(proyeccion: ProyeccionService, consultas: Consult
     app.get<{ Params: { equipoId: string } }>('/equipos/:equipoId/clasificacion', async (req) =>
       consultas.clasificacionDeEquipo(req.params.equipoId),
     );
+
+    /* ---- Totales de temporada ----
+       Los agregados de arriba son por partido; estos los suman. Con
+       ?torneoId= se limitan a ese torneo, y sin él abarcan todo lo que
+       el jugador o el equipo tenga registrado. */
+
+    app.get<{ Params: { jugadorId: string }; Querystring: { torneoId?: string } }>(
+      '/jugadores/:jugadorId',
+      async (req) => consultas.totalesDeJugador(req.params.jugadorId, req.query.torneoId),
+    );
+
+    // Máximas anotadoras del torneo, de mayor a menor.
+    app.get<{ Params: { torneoId: string } }>('/torneos/:torneoId/jugadores', async (req) =>
+      consultas.tablaDeJugadores(req.params.torneoId),
+    );
+
+    app.get<{ Params: { equipoId: string }; Querystring: { torneoId?: string } }>(
+      '/equipos/:equipoId/resumen',
+      async (req) => consultas.totalesDeEquipo(req.params.equipoId, req.query.torneoId),
+    );
+
+    app.get<{ Params: { equipoId: string }; Querystring: { torneoId?: string } }>(
+      '/equipos/:equipoId/rotaciones',
+      async (req) => consultas.rotacionesDeEquipo(req.params.equipoId, req.query.torneoId),
+    );
   };
 }

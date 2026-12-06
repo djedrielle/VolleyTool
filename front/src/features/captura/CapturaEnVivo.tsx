@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useSetEnVivo } from './useSetEnVivo';
-import { usePlantilla } from './usePlantilla';
+import { usePlantilla } from '../equipos/usePlantilla';
 import { GRUPOS, botonDe, type BotonAccion } from './acciones';
 
 type Props = {

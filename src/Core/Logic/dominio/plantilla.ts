@@ -26,6 +26,13 @@ export interface NuevaPlantilla {
   hasta?: string | null;
 }
 
+// Lo que se puede acotar al listar las inscripciones.
+export interface FiltrosPlantilla {
+  equipoId?: string;
+  torneoId?: string;
+  jugadorId?: string;
+}
+
 export function validarNuevaPlantilla(p: NuevaPlantilla): string[] {
   const errores: string[] = [];
   if (!p.jugadorId) errores.push('El jugador es obligatorio.');

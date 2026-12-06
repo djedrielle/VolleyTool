@@ -1,7 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { eq, and, type SQL } from 'drizzle-orm';
 import { db as dbCompartida } from '../../../shared/db/client.js';
 import { plantilla } from '../schema/plantilla.js';
-import type { Plantilla, NuevaPlantilla } from '../../Logic/dominio/plantilla.js';
+import type {
+  Plantilla,
+  NuevaPlantilla,
+  FiltrosPlantilla,
+} from '../../Logic/dominio/plantilla.js';
 import type { PlantillaRepo } from '../../Logic/administracion/plantilla.service.js';
 
 function aDominio(fila: typeof plantilla.$inferSelect): Plantilla {
@@ -21,8 +25,19 @@ function aDominio(fila: typeof plantilla.$inferSelect): Plantilla {
 export class DrizzlePlantillaRepo implements PlantillaRepo {
   constructor(private readonly db = dbCompartida) {}
 
-  async listar(): Promise<Plantilla[]> {
-    const filas = await this.db.select().from(plantilla).orderBy(plantilla.numero);
+  // La plantilla de un equipo en un torneo es la consulta normal; sin
+  // filtros devuelve todas las inscripciones.
+  async listar(filtros: FiltrosPlantilla = {}): Promise<Plantilla[]> {
+    const condiciones: SQL[] = [];
+    if (filtros.equipoId) condiciones.push(eq(plantilla.equipoId, filtros.equipoId));
+    if (filtros.torneoId) condiciones.push(eq(plantilla.torneoId, filtros.torneoId));
+    if (filtros.jugadorId) condiciones.push(eq(plantilla.jugadorId, filtros.jugadorId));
+
+    const filas = await this.db
+      .select()
+      .from(plantilla)
+      .where(condiciones.length ? and(...condiciones) : undefined)
+      .orderBy(plantilla.numero);
     return filas.map(aDominio);
   }
 

@@ -1,9 +1,9 @@
-import type { Plantilla, NuevaPlantilla } from '../dominio/plantilla.js';
+import type { Plantilla, NuevaPlantilla, FiltrosPlantilla } from '../dominio/plantilla.js';
 import { validarNuevaPlantilla } from '../dominio/plantilla.js';
 import { ErrorValidacion, NoEncontrado } from '../../../shared/errors.js';
 
 export interface PlantillaRepo {
-  listar(): Promise<Plantilla[]>;
+  listar(filtros?: FiltrosPlantilla): Promise<Plantilla[]>;
   obtener(id: string): Promise<Plantilla | null>;
   crear(datos: NuevaPlantilla): Promise<Plantilla>;
   actualizar(id: string, cambios: Partial<NuevaPlantilla>): Promise<Plantilla | null>;
@@ -12,8 +12,8 @@ export interface PlantillaRepo {
 export class PlantillaService {
   constructor(private readonly repo: PlantillaRepo) {}
 
-  listar(): Promise<Plantilla[]> {
-    return this.repo.listar();
+  listar(filtros: FiltrosPlantilla = {}): Promise<Plantilla[]> {
+    return this.repo.listar(filtros);
   }
 
   async obtener(id: string): Promise<Plantilla> {

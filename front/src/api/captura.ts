@@ -93,6 +93,13 @@ export function setsDePartido(partidoId: string): Promise<SetPartido[]> {
     return apiGet<SetPartido[]>(`/captura/partidos/${partidoId}/sets`);
 }
 
+// Los sets de varios partidos de una vez, para que un calendario no
+// dispare una petición por tarjeta.
+export function setsDePartidos(partidoIds: string[]): Promise<SetPartido[]> {
+    if (partidoIds.length === 0) return Promise.resolve([]);
+    return apiGet<SetPartido[]>(`/captura/sets?partidoIds=${partidoIds.join(',')}`);
+}
+
 export function abrirSet(partidoId: string, numero: number): Promise<SetPartido> {
     return apiPost<SetPartido>('/captura/sets', { partidoId, numero });
 }

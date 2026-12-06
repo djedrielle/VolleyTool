@@ -73,13 +73,18 @@ function montar(acciones: Accion[], sets: SetPartido[] = [SET_ABIERTO]) {
       tabla = filas;
     },
   };
+  const finalizados: string[] = [];
   const core: CoreClient = {
     obtenerPartido: async (id) => PARTIDOS.find((p) => p.id === id) ?? null,
     partidosDeTorneo: async (torneoId) => PARTIDOS.filter((p) => p.torneoId === torneoId),
+    marcarFinalizado: async (partidoId) => {
+      finalizados.push(partidoId);
+    },
   };
 
   const svc = new ProyeccionService(accionRepo, setRepo, agregados, clasificacion, core);
   return {
+    finalizados,
     svc,
     obtenerEscrito: () => escrito as Escrito | null,
     obtenerTabla: () => tabla,
@@ -155,5 +160,34 @@ describe('ProyeccionService', () => {
       puntos: 3,
     });
     expect(tabla[1]).toMatchObject({ equipoId: 'e2', pg: 0, pp: 1, puntos: 0 });
+  });
+});
+
+describe('el estado del partido sigue a los sets', () => {
+  const set = (numero: number, casa: number, visita: number): SetPartido => ({
+    id: `s${numero}`,
+    partidoId: 'p1',
+    numero,
+    puntosCasa: casa,
+    puntosVisita: visita,
+    cerrado: true,
+  });
+
+  it('marca el partido finalizado cuando un equipo llega a 3 sets', async () => {
+    const { svc, finalizados } = montar(
+      [acc({ setId: 's1' })],
+      [set(1, 25, 20), set(2, 25, 18), set(3, 25, 22)],
+    );
+    await svc.proyectarPartido('p1');
+    expect(finalizados).toEqual(['p1']);
+  });
+
+  it('no lo marca mientras el partido siga abierto', async () => {
+    const { svc, finalizados } = montar(
+      [acc({ setId: 's1' })],
+      [set(1, 25, 20), set(2, 20, 25)],
+    );
+    await svc.proyectarPartido('p1');
+    expect(finalizados).toEqual([]);
   });
 });

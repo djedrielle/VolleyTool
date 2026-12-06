@@ -1,9 +1,14 @@
 import { Routes, Route, NavLink } from 'react-router'
+import { PaginaInicio } from './features/inicio/PaginaInicio'
 import { PaginaEquipos } from './features/equipos/PaginaEquipos'
 import { PaginaEquipo } from './features/equipos/PaginaEquipo'
 import { PaginaHistorico } from './features/equipos/PaginaHistorico'
 import { PaginaTorneos } from './features/torneos/PaginaTorneos'
 import { PaginaTorneo } from './features/torneos/PaginaTorneo'
+import { PaginaPartidos } from './features/partidos/PaginaPartidos'
+import { PaginaPartido } from './features/partidos/PaginaPartido'
+import { PaginaJugador } from './features/jugadores/PaginaJugador'
+import { PaginaScouting } from './features/scouting/PaginaScouting'
 import { PaginaLogin } from './features/auth/PaginaLogin'
 import { PaginaCaptura } from './features/captura/PaginaCaptura'
 import { PaginaCapturaPartido } from './features/captura/PaginaCapturaPartido'
@@ -27,7 +32,9 @@ function App() {
         <nav className="principal">
           <NavLink to="/" end className={claseNav}>Inicio</NavLink>
           <NavLink to="/equipos" className={claseNav}>Equipos</NavLink>
+          <NavLink to="/partidos" className={claseNav}>Partidos</NavLink>
           <NavLink to="/torneos" className={claseNav}>Torneos</NavLink>
+          <NavLink to="/scouting" className={claseNav}>Scouting</NavLink>
           {puedeCapturar && <NavLink to="/captura" className={claseNav}>Capturar</NavLink>}
           {usuario ? (
             <button type="button" onClick={logout}>Salir ({usuario.email})</button>
@@ -37,13 +44,19 @@ function App() {
         </nav>
       </header>
       <Routes>
-        <Route path="/" element={<h1> Volleyball Costa Rica</h1>} />
+        <Route path="/" element={<PaginaInicio />} />
         <Route path="/login" element={<PaginaLogin />} />
         <Route path="/equipos" element={<PaginaEquipos />} />
-        <Route path="/equipos/:id" element={<PaginaEquipo />} />
+        {/* `historico` es un segmento fijo, así que gana sobre `:tab`. */}
         <Route path="/equipos/:id/historico" element={<PaginaHistorico />} />
+        <Route path="/equipos/:id" element={<PaginaEquipo />} />
+        <Route path="/equipos/:id/:tab" element={<PaginaEquipo />} />
+        <Route path="/jugadores/:id" element={<PaginaJugador />} />
+        <Route path="/partidos" element={<PaginaPartidos />} />
+        <Route path="/partidos/:id" element={<PaginaPartido />} />
         <Route path="/torneos" element={<PaginaTorneos />} />
         <Route path="/torneos/:id" element={<PaginaTorneo />} />
+        <Route path="/scouting" element={<PaginaScouting />} />
         <Route
           path="/captura"
           element={
@@ -60,6 +73,7 @@ function App() {
             </RutaProtegida>
           }
         />
+        <Route path="*" element={<main><section className="panel"><h1>No encontramos esa página</h1></section></main>} />
       </Routes>
     </>
   );

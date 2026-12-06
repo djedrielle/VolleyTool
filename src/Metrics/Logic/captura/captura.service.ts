@@ -37,6 +37,7 @@ export interface SetPartidoRepo {
   crear(datos: NuevoSet): Promise<SetPartido>;
   obtener(id: string): Promise<SetPartido | null>;
   listarPorPartido(partidoId: string): Promise<SetPartido[]>;
+  listarPorPartidos(partidoIds: string[]): Promise<SetPartido[]>;
   cerrar(
     id: string,
     marcador: { puntosCasa: number; puntosVisita: number },
@@ -68,6 +69,10 @@ export class CapturaService {
 
   setsDePartido(partidoId: string): Promise<SetPartido[]> {
     return this.sets.listarPorPartido(partidoId);
+  }
+
+  setsDePartidos(partidoIds: string[]): Promise<SetPartido[]> {
+    return this.sets.listarPorPartidos(partidoIds);
   }
 
   // La rotación se puede mandar, pero lo normal es omitirla: se deduce

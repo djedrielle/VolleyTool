@@ -1,8 +1,13 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, and, inArray, type SQL } from 'drizzle-orm';
 import { db as dbCompartida } from '../../../shared/db/client.js';
 import { partido } from '../schema/partido.js';
 import { partidoEquipo } from '../schema/partido-equipo.js';
-import type { Partido, NuevoPartido, CambiosPartido } from '../../Logic/dominio/partido.js';
+import type {
+  Partido,
+  NuevoPartido,
+  CambiosPartido,
+  FiltrosPartido,
+} from '../../Logic/dominio/partido.js';
 import type { PartidoRepo } from '../../Logic/administracion/partido.service.js';
 
 // Une la fila del partido con sus dos filas de partido_equipo para
@@ -29,19 +34,32 @@ function armar(
 export class DrizzlePartidoRepo implements PartidoRepo {
   constructor(private readonly db = dbCompartida) {}
 
-  async listar(): Promise<Partido[]> {
-    const partidos = await this.db.select().from(partido).orderBy(partido.fechaHora);
-    const equipos = await this.db.select().from(partidoEquipo);
-    return partidos.map((p) => armar(p, equipos.filter((e) => e.partidoId === p.id)));
-  }
+  // Un solo camino para listar. Los filtros se aplican en SQL, incluido
+  // el de equipo, que va por subconsulta porque los participantes viven
+  // en partido_equipo y no en la fila del partido.
+  async listar(filtros: FiltrosPartido = {}): Promise<Partido[]> {
+    const condiciones: SQL[] = [];
+    if (filtros.torneoId) condiciones.push(eq(partido.torneoId, filtros.torneoId));
+    if (filtros.estado) condiciones.push(eq(partido.estado, filtros.estado));
+    if (filtros.equipoId) {
+      condiciones.push(
+        inArray(
+          partido.id,
+          this.db
+            .select({ id: partidoEquipo.partidoId })
+            .from(partidoEquipo)
+            .where(eq(partidoEquipo.equipoId, filtros.equipoId)),
+        ),
+      );
+    }
 
-  async listarPorTorneo(torneoId: string): Promise<Partido[]> {
     const partidos = await this.db
       .select()
       .from(partido)
-      .where(eq(partido.torneoId, torneoId))
+      .where(condiciones.length ? and(...condiciones) : undefined)
       .orderBy(partido.fechaHora);
     if (partidos.length === 0) return [];
+
     const equipos = await this.db
       .select()
       .from(partidoEquipo)
@@ -52,6 +70,10 @@ export class DrizzlePartidoRepo implements PartidoRepo {
         ),
       );
     return partidos.map((p) => armar(p, equipos.filter((e) => e.partidoId === p.id)));
+  }
+
+  listarPorTorneo(torneoId: string): Promise<Partido[]> {
+    return this.listar({ torneoId });
   }
 
   async obtener(id: string): Promise<Partido | null> {

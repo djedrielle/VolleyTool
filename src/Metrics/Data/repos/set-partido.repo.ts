@@ -1,4 +1,4 @@
-import { eq, asc } from 'drizzle-orm';
+import { eq, asc, inArray } from 'drizzle-orm';
 import { db as dbCompartida } from '../../../shared/db/client.js';
 import { setPartido } from '../schema/set-partido.js';
 import type { SetPartido, NuevoSet } from '../../Logic/dominio/set-partido.js';
@@ -33,6 +33,19 @@ export class DrizzleSetPartidoRepo implements SetPartidoRepo {
       .select()
       .from(setPartido)
       .where(eq(setPartido.partidoId, partidoId))
+      .orderBy(asc(setPartido.numero));
+    return filas.map(aDominio);
+  }
+
+  // Los sets de varios partidos de una vez: es lo que necesita un
+  // calendario para mostrar el marcador de cada tarjeta sin disparar
+  // una petición por partido.
+  async listarPorPartidos(partidoIds: string[]): Promise<SetPartido[]> {
+    if (partidoIds.length === 0) return [];
+    const filas = await this.db
+      .select()
+      .from(setPartido)
+      .where(inArray(setPartido.partidoId, partidoIds))
       .orderBy(asc(setPartido.numero));
     return filas.map(aDominio);
   }

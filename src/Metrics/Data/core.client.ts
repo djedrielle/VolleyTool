@@ -33,4 +33,8 @@ export class CoreClientLocal implements CoreClient {
     const partidos = await this.partidos.listarPorTorneo(torneoId);
     return partidos.map(traducir);
   }
+
+  async marcarFinalizado(partidoId: string): Promise<void> {
+    await this.partidos.actualizar(partidoId, { estado: 'finalizado' });
+  }
 }

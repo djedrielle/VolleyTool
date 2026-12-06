@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router';
-import { usePartido } from './usePartidos';
+import { usePartido } from '../partidos/usePartidos';
 import { useEquipos } from '../equipos/useEquipos';
 import { ConfiguracionSet } from './ConfiguracionSet';
 import { DeclararAlineacion } from './DeclararAlineacion';

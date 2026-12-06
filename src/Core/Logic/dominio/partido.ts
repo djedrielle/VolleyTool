@@ -26,6 +26,14 @@ export interface NuevoPartido {
   equipoVisitaId: string;
 }
 
+// Lo que se puede acotar al listar. Todos opcionales: sin ninguno se
+// devuelve el calendario completo.
+export interface FiltrosPartido {
+  torneoId?: string;
+  equipoId?: string;
+  estado?: EstadoPartido;
+}
+
 // Al editar no se cambian los equipos, solo los datos del encuentro.
 export interface CambiosPartido {
   jornada?: number | null;
