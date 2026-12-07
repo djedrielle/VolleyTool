@@ -303,6 +303,9 @@ CREATE TABLE metrics.metricas_jugador_partido (
   recepciones_perfectas      integer NOT NULL DEFAULT 0,
   recepciones_fuera_sistema  integer NOT NULL DEFAULT 0,
   recepciones_erradas        integer NOT NULL DEFAULT 0,
+  colocaciones_totales       integer NOT NULL DEFAULT 0,
+  colocaciones_ok            integer NOT NULL DEFAULT 0,
+  colocaciones_erradas       integer NOT NULL DEFAULT 0,
   calculado_en               timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (jugador_id, partido_id)
 );
@@ -328,6 +331,9 @@ CREATE TABLE metrics.metricas_equipo_partido (
   recepciones_perfectas      integer NOT NULL DEFAULT 0,
   recepciones_fuera_sistema  integer NOT NULL DEFAULT 0,
   recepciones_erradas        integer NOT NULL DEFAULT 0,
+  colocaciones_totales       integer NOT NULL DEFAULT 0,
+  colocaciones_ok            integer NOT NULL DEFAULT 0,
+  colocaciones_erradas       integer NOT NULL DEFAULT 0,
   calculado_en               timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (equipo_id, partido_id)
 );
@@ -391,7 +397,10 @@ SELECT
   sum(m.recepciones_totales)::integer    AS recepciones_totales,
   sum(m.recepciones_perfectas)::integer  AS recepciones_perfectas,
   sum(m.recepciones_fuera_sistema)::integer AS recepciones_fuera_sistema,
-  sum(m.recepciones_erradas)::integer    AS recepciones_erradas
+  sum(m.recepciones_erradas)::integer    AS recepciones_erradas,
+  sum(m.colocaciones_totales)::integer   AS colocaciones_totales,
+  sum(m.colocaciones_ok)::integer        AS colocaciones_ok,
+  sum(m.colocaciones_erradas)::integer   AS colocaciones_erradas
 FROM metrics.metricas_jugador_partido m
 JOIN metrics.partido p ON p.id = m.partido_id
 GROUP BY m.jugador_id, p.torneo_id, m.equipo_id;
@@ -418,7 +427,10 @@ SELECT
   sum(m.recepciones_totales)::integer    AS recepciones_totales,
   sum(m.recepciones_perfectas)::integer  AS recepciones_perfectas,
   sum(m.recepciones_fuera_sistema)::integer AS recepciones_fuera_sistema,
-  sum(m.recepciones_erradas)::integer    AS recepciones_erradas
+  sum(m.recepciones_erradas)::integer    AS recepciones_erradas,
+  sum(m.colocaciones_totales)::integer   AS colocaciones_totales,
+  sum(m.colocaciones_ok)::integer        AS colocaciones_ok,
+  sum(m.colocaciones_erradas)::integer   AS colocaciones_erradas
 FROM metrics.metricas_jugador_partido m
 GROUP BY m.jugador_id;
 
@@ -444,7 +456,10 @@ SELECT
   sum(m.recepciones_totales)::integer    AS recepciones_totales,
   sum(m.recepciones_perfectas)::integer  AS recepciones_perfectas,
   sum(m.recepciones_fuera_sistema)::integer AS recepciones_fuera_sistema,
-  sum(m.recepciones_erradas)::integer    AS recepciones_erradas
+  sum(m.recepciones_erradas)::integer    AS recepciones_erradas,
+  sum(m.colocaciones_totales)::integer   AS colocaciones_totales,
+  sum(m.colocaciones_ok)::integer        AS colocaciones_ok,
+  sum(m.colocaciones_erradas)::integer   AS colocaciones_erradas
 FROM metrics.metricas_equipo_partido m
 JOIN metrics.partido p ON p.id = m.partido_id
 GROUP BY m.equipo_id, p.torneo_id;
@@ -470,7 +485,10 @@ SELECT
   sum(m.recepciones_totales)::integer    AS recepciones_totales,
   sum(m.recepciones_perfectas)::integer  AS recepciones_perfectas,
   sum(m.recepciones_fuera_sistema)::integer AS recepciones_fuera_sistema,
-  sum(m.recepciones_erradas)::integer    AS recepciones_erradas
+  sum(m.recepciones_erradas)::integer    AS recepciones_erradas,
+  sum(m.colocaciones_totales)::integer   AS colocaciones_totales,
+  sum(m.colocaciones_ok)::integer        AS colocaciones_ok,
+  sum(m.colocaciones_erradas)::integer   AS colocaciones_erradas
 FROM metrics.metricas_equipo_partido m
 GROUP BY m.equipo_id;
 

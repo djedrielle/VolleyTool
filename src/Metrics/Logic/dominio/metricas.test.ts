@@ -8,6 +8,9 @@ import {
   totalizarPorJugador,
   totalizarPorEquipo,
   totalizarPorRotacion,
+  balanceDePuntos,
+  contribucion,
+  contribucionPorSet,
 } from './metricas.js';
 import type {
   Contadores,
@@ -186,5 +189,93 @@ describe('totalizarPorRotacion', () => {
     ]);
     expect(totales).toHaveLength(12);
     expect(totales.find((t) => t.equipoId === 'e2' && t.rotacion === 1)!.ataques).toBe(7);
+  });
+});
+
+describe('balanceDePuntos', () => {
+  it('resta lo regalado a lo anotado', () => {
+    const c = cont({
+      ataquesPuntoDirecto: 10,
+      aces: 2,
+      bloqueosPuntoDirecto: 3,
+      ataquesErrados: 4,
+      saquesErrados: 2,
+      bloqueosErrados: 1,
+      recepcionesErradas: 1,
+      colocacionesErradas: 1,
+    });
+    expect(balanceDePuntos(c)).toBe(15 - 9);
+  });
+
+  it('puede ser negativo', () => {
+    expect(balanceDePuntos(cont({ ataquesErrados: 3 }))).toBe(-3);
+  });
+
+  it('ignora lo que no cierra el rally', () => {
+    const c = cont({ ataquesDefendidos: 20, saquesRecibidos: 20, colocacionesOk: 50 });
+    expect(balanceDePuntos(c)).toBe(0);
+  });
+});
+
+describe('contribucion', () => {
+  it('cuenta los puntos del marcador a peso completo', () => {
+    expect(contribucion(cont({ ataquesPuntoDirecto: 3 }))).toBe(3);
+    expect(contribucion(cont({ ataquesErrados: 3 }))).toBe(-3);
+    expect(contribucion(cont({ aces: 2, saquesErrados: 1 }))).toBe(1);
+  });
+
+  it('paga medio punto por habilitar la jugada', () => {
+    expect(contribucion(cont({ recepcionesPerfectas: 4 }))).toBe(2);
+    expect(contribucion(cont({ defensasExitosas: 4 }))).toBe(2);
+  });
+
+  it('no premia la recepción que deja al equipo fuera de sistema', () => {
+    expect(contribucion(cont({ recepcionesFueraSistema: 10 }))).toBe(0);
+  });
+
+  // La defensa fallida es como registramos el remate del rival en la
+  // captura de un solo equipo: no es culpa de quien defiende.
+  it('no castiga la defensa fallida', () => {
+    const fallidas = cont({ defensasTotales: 10, defensasExitosas: 0 });
+    expect(contribucion(fallidas)).toBe(0);
+  });
+
+  it('cobra el ace en contra como punto regalado', () => {
+    expect(contribucion(cont({ recepcionesErradas: 2 }))).toBe(-2);
+  });
+
+  // El peso bajo de la colocación es a propósito: es la acción más
+  // frecuente de la cancha y con un peso alto dominaría por volumen.
+  it('pesa la colocación limpia muy por debajo de un punto', () => {
+    expect(contribucion(cont({ colocacionesOk: 10 }))).toBeCloseTo(1);
+    expect(contribucion(cont({ colocacionesErradas: 1 }))).toBe(-1);
+  });
+
+  it('equilibra los perfiles en lugar de premiar una sola destreza', () => {
+    // Dos sets de una atacante y de una líbero con números realistas:
+    // ninguna debería sacarle varias veces a la otra.
+    const atacante = cont({
+      ataquesTotales: 9, ataquesPuntoDirecto: 4, ataquesErrados: 1,
+      bloqueosPuntoDirecto: 1, bloqueosDefendidos: 1, saquesTotales: 2, saquesErrados: 1,
+    });
+    const libero = cont({
+      recepcionesTotales: 9, recepcionesPerfectas: 6, recepcionesFueraSistema: 2,
+      recepcionesErradas: 1, defensasTotales: 5, defensasExitosas: 4,
+    });
+    const a = contribucionPorSet(atacante, 2);
+    const l = contribucionPorSet(libero, 2);
+    expect(a).toBeGreaterThan(0);
+    expect(l).toBeGreaterThan(0);
+    expect(Math.max(a, l) / Math.min(a, l)).toBeLessThan(1.5);
+  });
+});
+
+describe('contribucionPorSet', () => {
+  it('divide entre los sets jugados', () => {
+    expect(contribucionPorSet(cont({ ataquesPuntoDirecto: 6 }), 3)).toBe(2);
+  });
+
+  it('devuelve cero sin sets jugados, en vez de dividir entre cero', () => {
+    expect(contribucionPorSet(cont({ ataquesPuntoDirecto: 6 }), 0)).toBe(0);
   });
 });

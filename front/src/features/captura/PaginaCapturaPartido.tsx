@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router';
+import { useRutas } from '../torneos/rutas';
 import { usePartido } from '../partidos/usePartidos';
 import { useEquipos } from '../equipos/useEquipos';
 import { ConfiguracionSet } from './ConfiguracionSet';
@@ -14,15 +15,16 @@ type Fase = 'configuracion' | 'alineacion' | 'captura';
 // que cada paso sea una pantalla chiquita y sin sorpresas.
 export function PaginaCapturaPartido() {
     const { partidoId } = useParams();
+    const r = useRutas();
     const { partido, cargando, error } = usePartido(partidoId!);
     const { equipos } = useEquipos();
     const [fase, setFase] = useState<Fase>('configuracion');
     const [set, setSet] = useState<SetPartido | null>(null);
     const [miEquipoId, setMiEquipoId] = useState<string | null>(null);
 
-    if (cargando) return <p>Cargando partido...</p>;
-    if (error) return <p>Error: {error}</p>;
-    if (!partido) return <p>No se encontró el partido.</p>;
+    if (cargando) return <section className="panel"><p>Cargando partido...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
+    if (!partido) return <section className="panel"><p>No se encontró el partido.</p></section>;
 
     const nombreDe = (id: string) => equipos.find((e) => e.id === id)?.nombre ?? id;
     const colorDe = (id: string) => equipos.find((e) => e.id === id)?.color ?? '#3b82f6';
@@ -31,15 +33,15 @@ export function PaginaCapturaPartido() {
     const rivalId = soyLocal ? partido.equipoVisitaId : partido.equipoLocalId;
 
     return (
-        <main>
+        <>
             <section className="panel">
                 <div className="migas">
-                    <Link to="/captura">Captura</Link> / {nombreDe(partido.equipoLocalId)} vs{' '}
+                    <Link to={r.captura}>Captura</Link> / {nombreDe(partido.equipoLocalId)} vs{' '}
                     {nombreDe(partido.equipoVisitaId)}
                 </div>
-                <h1>
+                <h2>
                     {nombreDe(partido.equipoLocalId)} vs {nombreDe(partido.equipoVisitaId)}
-                </h1>
+                </h2>
                 {miEquipoId && (
                     <div className="ce-meta">
                         Capturando a {nombreDe(miEquipoId)}
@@ -86,6 +88,6 @@ export function PaginaCapturaPartido() {
                     }}
                 />
             )}
-        </main>
+        </>
     );
 }

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useRendimiento } from './useRendimiento';
 import { useJugadores } from '../jugadores/useJugadores';
+import { useRutas } from '../torneos/rutas';
 import { BarrasRotacion } from '../../components/BarrasRotacion';
 import {
     pct,
@@ -21,6 +22,7 @@ export function TabEstadisticas({
 }) {
     const { resumen, rotaciones, anotadoras, cargando, error } = useRendimiento(equipoId, torneoId);
     const { jugadores } = useJugadores();
+    const r = useRutas();
 
     if (cargando) return <section className="panel"><p>Cargando el rendimiento...</p></section>;
     if (error) return <section className="panel"><p>Error: {error}</p></section>;
@@ -97,7 +99,7 @@ export function TabEstadisticas({
                                 <Link
                                     key={j.jugadorId}
                                     className="fila-top"
-                                    to={`/jugadores/${j.jugadorId}`}
+                                    to={r.jugador(j.jugadorId)}
                                 >
                                     <span className="ft-pos">{i + 1}</span>
                                     <span className="ft-nombre">

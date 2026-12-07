@@ -22,6 +22,9 @@ export function ConfiguracionSet({ partido, nombreDe, onListo }: Props) {
 
     const abierto = sets.find((s) => !s.cerrado) ?? null;
     const siguiente = sets.length ? Math.max(...sets.map((s) => s.numero)) + 1 : 1;
+    // Al mejor de 5: pasado eso no hay set que abrir, y el backend lo
+    // rechazaría igual.
+    const hayMasSets = siguiente <= 5;
 
     async function nuevoSet() {
         if (!miEquipoId) return;
@@ -81,17 +84,23 @@ export function ConfiguracionSet({ partido, nombreDe, onListo }: Props) {
                             Continuar el set {abierto.numero}
                         </button>
                     )}
-                    <button
-                        type="button"
-                        className="boton"
-                        // Con un set a medias no tiene sentido abrir otro:
-                        // primero se cierra el que está en juego.
-                        disabled={!miEquipoId || abierto !== null || abriendo}
-                        onClick={nuevoSet}
-                    >
-                        {abriendo ? 'Abriendo...' : `Abrir el set ${siguiente}`}
-                    </button>
+                    {hayMasSets && (
+                        <button
+                            type="button"
+                            className="boton"
+                            // Con un set a medias no tiene sentido abrir otro:
+                            // primero se cierra el que está en juego.
+                            disabled={!miEquipoId || abierto !== null || abriendo}
+                            onClick={nuevoSet}
+                        >
+                            {abriendo ? 'Abriendo...' : `Abrir el set ${siguiente}`}
+                        </button>
+                    )}
                 </div>
+
+                {!hayMasSets && !abierto && (
+                    <p className="vacio">Este partido ya tiene sus 5 sets.</p>
+                )}
 
                 {fallo && <p className="error">{fallo}</p>}
             </section>

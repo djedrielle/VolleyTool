@@ -1,27 +1,28 @@
-import { useParams } from 'react-router';
-import { useTorneo } from './useTorneo';
 import { useClasificacion } from './useClasificacion';
+import { useTorneoId } from './rutas';
 import { useEquipos } from '../equipos/useEquipos';
 import { TablaPosiciones } from '../../components/TablaPosiciones';
 
+// El índice del torneo: su tabla de posiciones. El encabezado y las
+// pestañas los pone LayoutTorneo.
 export function PaginaTorneo() {
-    const { id } = useParams();
-    const { torneo, cargando: cargT, error: errT } = useTorneo(id!);
-    const { filas, cargando: cargC, error: errC } = useClasificacion(id!);
-    const { equipos, cargando: cargE, error: errE } = useEquipos();
+    const torneoId = useTorneoId();
+    const { filas, cargando, error } = useClasificacion(torneoId);
+    const { equipos } = useEquipos();
 
-    if (cargT || cargC || cargE) return <p>Cargando…</p>;
-    const error = errT || errC || errE;
-    if (error) return <p>Error: {error}</p>;
-    if (!torneo) return <p>No se encontró el torneo.</p>;
+    if (cargando) return <section className="panel"><p>Cargando la tabla...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
 
     const nombreDe = (equipoId: string) => equipos.find((e) => e.id === equipoId)?.nombre ?? equipoId;
 
     return (
-        <main>
-            <h1>{torneo.nombre}</h1>
-            <div>Temporada {torneo.temporada} · {torneo.categoria}</div>
-            {filas.length === 0 ? <p>Todavía no hay resultados en este torneo...</p> : <TablaPosiciones filas={filas} nombreDe={nombreDe} />}
-        </main>
-    )
+        <section className="panel">
+            <h2>Posiciones</h2>
+            {filas.length === 0 ? (
+                <p className="vacio">Todavía no hay resultados en este torneo.</p>
+            ) : (
+                <TablaPosiciones filas={filas} nombreDe={nombreDe} />
+            )}
+        </section>
+    );
 }

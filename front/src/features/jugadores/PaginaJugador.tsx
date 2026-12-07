@@ -2,6 +2,7 @@ import { useParams, Link } from 'react-router';
 import type { CSSProperties } from 'react';
 import { useJugadorDetalle } from './useJugadorDetalle';
 import { useEquipos } from '../equipos/useEquipos';
+import { useRutas, useTorneoId } from '../torneos/rutas';
 import { Radar } from '../../components/Radar';
 import {
     perfilRadar,
@@ -13,19 +14,24 @@ import {
 } from '../metricas/calculos';
 
 export function PaginaJugador() {
-    const { id } = useParams();
-    const { jugador, inscripciones, totales, cargando, error } = useJugadorDetalle(id!);
+    const { jugadorId } = useParams();
+    const torneoId = useTorneoId();
+    const r = useRutas();
+    const { jugador, inscripciones, totales, cargando, error } = useJugadorDetalle(
+        jugadorId!,
+        torneoId,
+    );
     const { equipos } = useEquipos();
 
-    if (cargando) return <p>Cargando jugadora...</p>;
-    if (error) return <p>Error: {error}</p>;
-    if (!jugador) return <p>No se encontró la jugadora.</p>;
+    if (cargando) return <section className="panel"><p>Cargando jugadora...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
+    if (!jugador) return <section className="panel"><p>No se encontró la jugadora.</p></section>;
 
-    // La inscripción más reciente es la que manda para el número, la
-    // posición y el equipo con el que se muestra.
-    const actual = [...inscripciones].sort((a, b) =>
-        (b.desde ?? '').localeCompare(a.desde ?? ''),
-    )[0];
+    // Dentro de un torneo manda la inscripción de ese torneo; si no
+    // está inscrita acá, se cae a la más reciente que tenga.
+    const actual =
+        inscripciones.find((i) => i.torneoId === torneoId) ??
+        [...inscripciones].sort((a, b) => (b.desde ?? '').localeCompare(a.desde ?? ''))[0];
     const equipo = equipos.find((e) => e.id === actual?.equipoId);
     const color = equipo?.color ?? '#3b82f6';
     const nombre = `${jugador.nombre} ${jugador.apellido1}${jugador.apellido2 ? ` ${jugador.apellido2}` : ''}`;
@@ -40,16 +46,16 @@ export function PaginaJugador() {
         .join(' · ');
 
     return (
-        <main>
+        <>
             <section className="cab-equipo" style={{ '--c': color } as CSSProperties}>
                 <div className="ce-principal">
                     <div>
                         <div className="migas">
-                            <Link to="/equipos">Equipos</Link>
+                            <Link to={r.equipos}>Equipos</Link>
                             {equipo && (
                                 <>
                                     {' / '}
-                                    <Link to={`/equipos/${equipo.id}`}>{equipo.nombre}</Link>
+                                    <Link to={r.equipo(equipo.id)}>{equipo.nombre}</Link>
                                 </>
                             )}
                         </div>
@@ -109,11 +115,11 @@ export function PaginaJugador() {
             </div>
 
             <section className="panel">
-                <h2>Estadísticas acumuladas</h2>
+                <h2>Estadísticas del torneo</h2>
                 {!totales ? (
                     <p className="vacio">
-                        Esta ficha todavía no tiene estadísticas. Se irán acumulando con cada
-                        partido capturado.
+                        Esta jugadora todavía no tiene estadísticas en este torneo. Se irán
+                        acumulando con cada partido capturado.
                     </p>
                 ) : (
                     <>
@@ -154,6 +160,6 @@ export function PaginaJugador() {
                     </>
                 )}
             </section>
-        </main>
+        </>
     );
 }

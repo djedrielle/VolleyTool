@@ -25,6 +25,9 @@ export interface Contadores {
   recepcionesPerfectas: number;
   recepcionesFueraSistema: number;
   recepcionesErradas: number;
+  colocacionesTotales: number;
+  colocacionesOk: number;
+  colocacionesErradas: number;
 }
 
 export function contadoresVacios(): Contadores {
@@ -47,11 +50,13 @@ export function contadoresVacios(): Contadores {
     recepcionesPerfectas: 0,
     recepcionesFueraSistema: 0,
     recepcionesErradas: 0,
+    colocacionesTotales: 0,
+    colocacionesOk: 0,
+    colocacionesErradas: 0,
   };
 }
 
-// Recorre las acciones una sola vez y las clasifica. La colocación no
-// entra en estos contadores (no hay columna para ella).
+// Recorre las acciones una sola vez y las clasifica.
 export function contar(acciones: Accion[]): Contadores {
   const c = contadoresVacios();
   for (const a of acciones) {
@@ -83,6 +88,11 @@ export function contar(acciones: Accion[]): Contadores {
         if (a.resultado === 'perfecta') c.recepcionesPerfectas++;
         else if (a.resultado === 'fuera_sistema') c.recepcionesFueraSistema++;
         else if (a.resultado === 'error') c.recepcionesErradas++;
+        break;
+      case 'colocacion':
+        c.colocacionesTotales++;
+        if (a.resultado === 'ok') c.colocacionesOk++;
+        else if (a.resultado === 'error') c.colocacionesErradas++;
         break;
     }
   }
@@ -167,6 +177,11 @@ export interface TotalesJugador extends Contadores {
   partidos: number;
   setsJugados: number;
   puntos: number;
+  // Las dos medidas de valor viajan ya calculadas para que todos los
+  // clientes ordenen por lo mismo (ver balanceDePuntos / contribucion).
+  balance: number;
+  contribucion: number;
+  contribucionPorSet: number;
 }
 
 function agrupar<T>(filas: T[], llave: (f: T) => string): Map<string, T[]> {
@@ -182,6 +197,7 @@ function agrupar<T>(filas: T[], llave: (f: T) => string): Map<string, T[]> {
 export function totalizarPorJugador(filas: MetricasJugadorPartido[]): TotalesJugador[] {
   return [...agrupar(filas, (f) => f.jugadorId)].map(([jugadorId, suyas]) => {
     const contadores = sumarContadores(suyas);
+    const setsJugados = suyas.reduce((n, f) => n + f.setsJugados, 0);
     return {
       ...contadores,
       jugadorId,
@@ -189,8 +205,11 @@ export function totalizarPorJugador(filas: MetricasJugadorPartido[]): TotalesJug
       // cruzan torneos, queda el del último partido de la lista.
       equipoId: suyas[suyas.length - 1]!.equipoId,
       partidos: suyas.length,
-      setsJugados: suyas.reduce((n, f) => n + f.setsJugados, 0),
+      setsJugados,
       puntos: puntosDe(contadores),
+      balance: balanceDePuntos(contadores),
+      contribucion: contribucion(contadores),
+      contribucionPorSet: contribucionPorSet(contadores, setsJugados),
     };
   });
 }
@@ -236,4 +255,66 @@ export function totalizarPorRotacion(filas: MetricasRotacion[]): TotalesRotacion
     }
   }
   return totales;
+}
+
+/* ------------------------ VALOR DE UNA JUGADORA ------------------------
+   Dos medidas, porque responden preguntas distintas. */
+
+// 1) BALANCE DE PUNTOS: puro marcador, sin pesos que discutir. Lo que
+// anotó menos lo que regaló. Es la medida del "máximo anotador".
+export function balanceDePuntos(c: Contadores): number {
+  const anotados = c.ataquesPuntoDirecto + c.aces + c.bloqueosPuntoDirecto;
+  const regalados =
+    c.ataquesErrados +
+    c.saquesErrados +
+    c.bloqueosErrados +
+    c.recepcionesErradas +
+    c.colocacionesErradas;
+  return anotados - regalados;
+}
+
+/* 2) ÍNDICE DE CONTRIBUCIÓN: el valor total de una jugadora, incluido el
+   trabajo que no aparece en el marcador. El criterio de los pesos es
+
+     1.00  ganar o regalar el rally
+     0.50  habilitarlo (una recepción perfecta, una defensa levantada)
+     0.25  estorbarlo (un bloqueo que toca y deja defender)
+     0.10  la colocación limpia
+
+   La colocación vale menos por unidad A PROPÓSITO: es la acción más
+   frecuente de la cancha (una armadora toca ~10 veces por set contra las
+   ~3 recepciones de una receptora), así que con un peso alto se comería
+   el índice por puro volumen. Al 0.10 aporta lo mismo que las demás
+   destrezas a lo largo del set.
+
+   La defensa fallida NO se castiga: en la captura de un solo equipo es
+   como registramos el remate del rival, y un remate bien puesto no es
+   culpa de quien defiende. */
+export const PESOS = {
+  recepcionPerfecta: 0.5,
+  recepcionErrada: -1,
+  defensaExitosa: 0.5,
+  bloqueoDefendido: 0.25,
+  colocacionOk: 0.1,
+  colocacionErrada: -1,
+} as const;
+
+export function contribucion(c: Contadores): number {
+  return (
+    (c.ataquesPuntoDirecto - c.ataquesErrados) +
+    (c.aces - c.saquesErrados) +
+    (c.bloqueosPuntoDirecto - c.bloqueosErrados) +
+    PESOS.recepcionPerfecta * c.recepcionesPerfectas +
+    PESOS.recepcionErrada * c.recepcionesErradas +
+    PESOS.defensaExitosa * c.defensasExitosas +
+    PESOS.bloqueoDefendido * c.bloqueosDefendidos +
+    PESOS.colocacionOk * c.colocacionesOk +
+    PESOS.colocacionErrada * c.colocacionesErradas
+  );
+}
+
+// Por set es lo que hace comparables a dos jugadoras con distinto tiempo
+// en cancha. Sin sets jugados no hay índice que calcular.
+export function contribucionPorSet(c: Contadores, setsJugados: number): number {
+  return setsJugados > 0 ? contribucion(c) / setsJugados : 0;
 }

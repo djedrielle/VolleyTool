@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useComparativa } from './useComparativa';
-import { useEquipos } from '../equipos/useEquipos';
-import { useTorneos } from '../torneos/useTorneos';
-import { torneoVigente } from '../torneos/vigente';
+import { useEquiposDelTorneo } from '../equipos/useEquiposDelTorneo';
+import { useTorneoId } from '../torneos/rutas';
 import { FilaComparada } from '../../components/FilaComparada';
 import { BarrasRotacion } from '../../components/BarrasRotacion';
 import {
@@ -15,17 +14,12 @@ import {
 // Análisis de rivales: el mismo set de métricas para dos equipos, lado a
 // lado. Es lo que un cuerpo técnico mira antes de un partido.
 export function PaginaScouting() {
-    const { equipos } = useEquipos();
-    const { torneos } = useTorneos();
-    const [torneoId, setTorneoId] = useState('');
+    // El torneo lo fija la ruta, así que acá solo se escogen los dos
+    // equipos, y solo entre los que compiten en él.
+    const torneoId = useTorneoId();
+    const { equipos } = useEquiposDelTorneo(torneoId);
     const [equipoA, setEquipoA] = useState('');
     const [equipoB, setEquipoB] = useState('');
-
-    // Arranca en el torneo que esté corriendo, que es el que casi
-    // siempre interesa.
-    useEffect(() => {
-        if (!torneoId && torneos.length) setTorneoId(torneoVigente(torneos)?.id ?? '');
-    }, [torneos, torneoId]);
 
     const { a, b, cargando, error } = useComparativa(equipoA, equipoB, torneoId);
 
@@ -37,21 +31,11 @@ export function PaginaScouting() {
     const listos = a?.resumen && b?.resumen;
 
     return (
-        <main>
+        <>
             <section className="panel">
-                <h1>Análisis de rivales</h1>
-                <p>Compará el rendimiento de dos equipos en un mismo torneo.</p>
+                <h2>Análisis de rivales</h2>
+                <p>Compará el rendimiento de dos equipos de este torneo.</p>
                 <div className="scouting-selects">
-                    <label className="campo">
-                        <span>Torneo</span>
-                        <select value={torneoId} onChange={(e) => setTorneoId(e.target.value)}>
-                            {torneos.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                    {t.nombre} · {t.temporada}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
                     <label className="campo">
                         <span>Equipo A</span>
                         <select value={equipoA} onChange={(e) => setEquipoA(e.target.value)}>
@@ -171,6 +155,6 @@ export function PaginaScouting() {
                     </p>
                 </>
             )}
-        </main>
+        </>
     );
 }

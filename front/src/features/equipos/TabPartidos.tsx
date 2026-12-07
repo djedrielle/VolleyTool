@@ -3,9 +3,9 @@ import { useSetsDeVarios } from '../partidos/useSetsDeVarios';
 import { useEquipos } from './useEquipos';
 import { TarjetaPartido } from '../../components/TarjetaPartido';
 
-// Todos los partidos del equipo, los jugados y los que vienen.
-export function TabPartidos({ equipoId }: { equipoId: string }) {
-    const { partidos, cargando, error } = usePartidos({ equipoId });
+// Los partidos del equipo EN ESTE TORNEO.
+export function TabPartidos({ equipoId, torneoId }: { equipoId: string; torneoId: string }) {
+    const { partidos, cargando, error } = usePartidos({ equipoId, torneoId });
     const { equipos } = useEquipos();
     const sets = useSetsDeVarios(partidos.map((p) => p.id));
 
@@ -18,7 +18,7 @@ export function TabPartidos({ equipoId }: { equipoId: string }) {
         <section className="panel">
             <h2>Partidos</h2>
             {partidos.length === 0 ? (
-                <p className="vacio">Este equipo no tiene partidos programados.</p>
+                <p className="vacio">Este equipo no tiene partidos en este torneo.</p>
             ) : (
                 <div className="lista-partidos">
                     {partidos.map((p) => (

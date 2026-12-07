@@ -1,31 +1,32 @@
 import { useParams, Link, NavLink } from 'react-router';
 import type { CSSProperties } from 'react';
 import { useEquipo } from './useEquipo';
-import { useTorneoActual } from './useTorneoActual';
+import { useClasificacion } from '../torneos/useClasificacion';
+import { useRutas, useTorneoId } from '../torneos/rutas';
 import { TabPlantilla } from './TabPlantilla';
 import { TabEstadisticas } from './TabEstadisticas';
 import { TabPartidos } from './TabPartidos';
-import { TorneoActual } from './TorneoActual';
 
 const TABS = [
     ['plantilla', 'Plantilla'],
     ['estadisticas', 'Estadísticas'],
     ['partidos', 'Partidos'],
-    ['posiciones', 'Posiciones'],
 ] as const;
 
 type Tab = (typeof TABS)[number][0];
 
 export function PaginaEquipo() {
-    const { id, tab } = useParams();
-    const { equipo, cargando, error } = useEquipo(id!);
-    // El torneo activo da el contexto de todas las pestañas: de qué
-    // temporada son la plantilla y las estadísticas que se muestran.
-    const { torneo, filas } = useTorneoActual(id!);
+    const { equipoId, tab } = useParams();
+    const torneoId = useTorneoId();
+    const r = useRutas();
+    const { equipo, cargando, error } = useEquipo(equipoId!);
+    // El torneo sale de la URL, así que la plantilla y las estadísticas
+    // son las de ESTA temporada: ya no hay que adivinar cuál mostrar.
+    const { filas } = useClasificacion(torneoId);
 
-    if (cargando) return <p>Cargando...</p>;
-    if (error) return <p>Error: {error}</p>;
-    if (!equipo) return <p>No se encontró equipo.</p>;
+    if (cargando) return <section className="panel"><p>Cargando...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
+    if (!equipo) return <section className="panel"><p>No se encontró equipo.</p></section>;
 
     const activa: Tab = (TABS.find(([t]) => t === tab)?.[0] ?? 'plantilla') as Tab;
     const color = equipo.color ?? '#3b82f6';
@@ -33,18 +34,17 @@ export function PaginaEquipo() {
         .filter(Boolean)
         .join(' · ');
 
-    // La posición y el récord salen de la tabla del torneo activo.
-    const posicion = filas.findIndex((f) => f.equipoId === id) + 1;
-    const fila = filas.find((f) => f.equipoId === id);
+    const posicion = filas.findIndex((f) => f.equipoId === equipoId) + 1;
+    const fila = filas.find((f) => f.equipoId === equipoId);
 
     return (
-        <main>
+        <>
             <section className="cab-equipo" style={{ '--c': color } as CSSProperties}>
                 <div className="ce-principal">
                     <div>
                         <div className="migas">
-                            <Link to="/equipos">Equipos</Link> / {equipo.categoria}
-                            <Link to={`/equipos/${id}/historico`} className="chip">
+                            <Link to={r.equipos}>Equipos</Link> / {equipo.categoria}
+                            <Link to={r.historico(equipoId!)} className="chip">
                                 Histórico
                             </Link>
                         </div>
@@ -78,11 +78,11 @@ export function PaginaEquipo() {
                 )}
             </section>
 
-            <nav className="tabs">
+            <nav className="tabs tabs-internas">
                 {TABS.map(([t, nombre]) => (
                     <NavLink
                         key={t}
-                        to={`/equipos/${id}/${t}`}
+                        to={r.equipoTab(equipoId!, t)}
                         className={`tab ${activa === t ? 'activo' : ''}`}
                     >
                         {nombre}
@@ -90,21 +90,11 @@ export function PaginaEquipo() {
                 ))}
             </nav>
 
-            {!torneo && activa !== 'partidos' && (
-                <section className="panel">
-                    <p className="vacio">
-                        Este equipo no tiene un torneo activo en este momento. La plantilla y las
-                        estadísticas se muestran del último torneo con datos.
-                    </p>
-                </section>
+            {activa === 'plantilla' && <TabPlantilla equipoId={equipoId!} torneoId={torneoId} />}
+            {activa === 'estadisticas' && (
+                <TabEstadisticas equipoId={equipoId!} torneoId={torneoId} color={color} />
             )}
-
-            {activa === 'plantilla' && <TabPlantilla equipoId={id!} torneoId={torneo?.id ?? ''} />}
-            {activa === 'estadisticas' && torneo && (
-                <TabEstadisticas equipoId={id!} torneoId={torneo.id} color={color} />
-            )}
-            {activa === 'partidos' && <TabPartidos equipoId={id!} />}
-            {activa === 'posiciones' && <TorneoActual equipoId={id!} />}
-        </main>
+            {activa === 'partidos' && <TabPartidos equipoId={equipoId!} torneoId={torneoId} />}
+        </>
     );
 }

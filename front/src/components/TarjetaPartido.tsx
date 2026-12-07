@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { Partido, EstadoPartido } from '../api/partidos';
 import type { SetPartido } from '../api/captura';
 import { fFecha, fHora, setsGanados } from '../lib/formato';
+import { rutasDe } from '../features/torneos/rutas';
 
 const ETIQUETA: Record<EstadoPartido, string> = {
     programado: 'Programado',
@@ -32,7 +33,7 @@ export function TarjetaPartido({ partido, nombreDe, sets }: Props) {
     const hayMarcador = sets !== undefined && sets.some((s) => s.cerrado);
 
     return (
-        <Link to={`/partidos/${partido.id}`} className="tarjeta tarjeta-partido">
+        <Link to={rutasDe(partido.torneoId).partido(partido.id)} className="tarjeta tarjeta-partido">
             <div className="tp-meta">
                 <span>
                     {fFecha(partido.fechaHora)} · {fHora(partido.fechaHora)}

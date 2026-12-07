@@ -1,12 +1,14 @@
 import { Link } from 'react-router';
 import { usePlantilla } from './usePlantilla';
 import { edad } from '../metricas/calculos';
+import { useRutas } from '../torneos/rutas';
 
 // La plantilla inscrita del equipo en el torneo. El número y la
 // posición salen de la inscripción; la altura y la edad, de la ficha
 // personal.
 export function TabPlantilla({ equipoId, torneoId }: { equipoId: string; torneoId: string }) {
     const { jugadores, cargando, error } = usePlantilla(equipoId, torneoId);
+    const r = useRutas();
 
     if (cargando) return <section className="panel"><p>Cargando la plantilla...</p></section>;
     if (error) return <section className="panel"><p>Error: {error}</p></section>;
@@ -35,7 +37,7 @@ export function TabPlantilla({ equipoId, torneoId }: { equipoId: string; torneoI
                                         <b>{j.numero}</b>
                                     </td>
                                     <td className="izq">
-                                        <Link className="link-equipo" to={`/jugadores/${j.jugadorId}`}>
+                                        <Link className="link-equipo" to={r.jugador(j.jugadorId)}>
                                             {j.nombre}
                                         </Link>
                                         {j.esCapitan && <span className="badge badge-cap">C</span>}

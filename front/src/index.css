@@ -2003,3 +2003,73 @@ input:focus {
     gap: 6px;
   }
 }
+
+/* ================== PORTADA DE TORNEOS Y NAVEGACIÓN ANIDADA ==================
+   La navegación ahora cuelga del torneo: la portada es el selector y
+   las pestañas viven dentro de cada torneo. */
+
+.titulo-seccion {
+  margin: 4px 2px 0;
+  font-size: 1.05rem;
+}
+
+.panel-torneo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pt-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pt-cab h3 {
+  font-size: 1.15rem;
+}
+
+.pt-kpis {
+  display: flex;
+  gap: 22px;
+}
+
+.pt-podio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  border-top: 1px solid var(--borde);
+  padding-top: 12px;
+}
+
+.pt-podio li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .9rem;
+}
+
+.pt-podio li b {
+  margin-left: auto;
+}
+
+.lista-torneos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Las pestañas de adentro de una ficha (equipo, calendario) se
+   distinguen de las del torneo, que son la navegación principal. */
+.tabs-internas .tab {
+  font-size: .84rem;
+  padding: 7px 14px;
+}
+
+@media (max-width: 600px) {
+  .pt-cab {
+    flex-direction: column;
+  }
+}

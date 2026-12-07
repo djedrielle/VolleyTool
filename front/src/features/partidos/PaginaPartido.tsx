@@ -1,4 +1,5 @@
 import { useParams, Link } from 'react-router';
+import { useRutas } from '../torneos/rutas';
 import { usePartidoDetalle } from './usePartidoDetalle';
 import { useEquipos } from '../equipos/useEquipos';
 import { useJugadores } from '../jugadores/useJugadores';
@@ -22,14 +23,16 @@ function comoTotales(filas: MetricasRotacion[], equipoId: string): TotalesRotaci
 }
 
 export function PaginaPartido() {
-    const { id } = useParams();
-    const { partido, sets, equipos, jugadores, rotaciones, cargando, error } = usePartidoDetalle(id!);
+    const { partidoId } = useParams();
+    const r = useRutas();
+    const { partido, sets, equipos, jugadores, rotaciones, cargando, error } =
+        usePartidoDetalle(partidoId!);
     const { equipos: fichas } = useEquipos();
     const { jugadores: personas } = useJugadores();
 
-    if (cargando) return <p>Cargando partido...</p>;
-    if (error) return <p>Error: {error}</p>;
-    if (!partido) return <p>No se encontró el partido.</p>;
+    if (cargando) return <section className="panel"><p>Cargando partido...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
+    if (!partido) return <section className="panel"><p>No se encontró el partido.</p></section>;
 
     const local = fichas.find((e) => e.id === partido.equipoLocalId);
     const visita = fichas.find((e) => e.id === partido.equipoVisitaId);
@@ -47,10 +50,10 @@ export function PaginaPartido() {
     const hayMetricas = equipos.length > 0;
 
     return (
-        <main>
+        <>
             <section className="panel partido-cab">
                 <div className="migas">
-                    <Link to="/partidos">Partidos</Link> / {fFecha(partido.fechaHora)}
+                    <Link to={r.partidos}>Partidos</Link> / {fFecha(partido.fechaHora)}
                 </div>
                 <div className="pc-meta">
                     {fFecha(partido.fechaHora)} · {fHora(partido.fechaHora)}
@@ -59,7 +62,7 @@ export function PaginaPartido() {
                 </div>
                 <div className="pv-cuerpo">
                     <div className="pv-equipo">
-                        <Link to={`/equipos/${partido.equipoLocalId}`}>
+                        <Link to={r.equipo(partido.equipoLocalId)}>
                             <b>{nombreDe(partido.equipoLocalId)}</b>
                         </Link>
                     </div>
@@ -85,7 +88,7 @@ export function PaginaPartido() {
                         )}
                     </div>
                     <div className="pv-equipo">
-                        <Link to={`/equipos/${partido.equipoVisitaId}`}>
+                        <Link to={r.equipo(partido.equipoVisitaId)}>
                             <b>{nombreDe(partido.equipoVisitaId)}</b>
                         </Link>
                     </div>
@@ -100,7 +103,7 @@ export function PaginaPartido() {
                         cuanto se cierre el primer set.
                     </p>
                     <div className="hero-acciones">
-                        <Link className="boton boton-primario" to={`/captura/${partido.id}`}>
+                        <Link className="boton boton-primario" to={r.capturaPartido(partido.id)}>
                             Capturar este partido
                         </Link>
                     </div>
@@ -248,7 +251,7 @@ export function PaginaPartido() {
                                             <td className="izq">
                                                 <Link
                                                     className="link-equipo"
-                                                    to={`/jugadores/${m.jugadorId}`}
+                                                    to={r.jugador(m.jugadorId)}
                                                 >
                                                     {nombreJugador(m.jugadorId)}
                                                 </Link>
@@ -256,7 +259,7 @@ export function PaginaPartido() {
                                             <td className="izq">
                                                 <Link
                                                     className="link-equipo"
-                                                    to={`/equipos/${m.equipoId}`}
+                                                    to={r.equipo(m.equipoId)}
                                                 >
                                                     {fichas.find((e) => e.id === m.equipoId)?.corto ??
                                                         nombreDe(m.equipoId)}
@@ -287,6 +290,6 @@ export function PaginaPartido() {
                     </div>
                 </section>
             )}
-        </main>
+        </>
     );
 }

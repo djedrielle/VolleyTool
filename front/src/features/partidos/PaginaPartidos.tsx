@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePartidos } from './usePartidos';
 import { useSetsDeVarios } from './useSetsDeVarios';
 import { useEquipos } from '../equipos/useEquipos';
+import { useTorneoId } from '../torneos/rutas';
 import { TarjetaPartido } from '../../components/TarjetaPartido';
 import type { EstadoPartido } from '../../api/partidos';
 
@@ -12,13 +13,14 @@ const FILTROS: { id: EstadoPartido | 'todos'; eti: string }[] = [
     { id: 'finalizado', eti: 'Finalizados' },
 ];
 
-// El calendario completo. El filtro por estado lo resuelve el backend,
-// así que cambiar de pestaña es una consulta nueva, no un descarte en
-// memoria.
+// El calendario del torneo. El filtro por estado lo resuelve el
+// backend, así que cambiar de pestaña es una consulta nueva, no un
+// descarte en memoria.
 export function PaginaPartidos() {
+    const torneoId = useTorneoId();
     const [filtro, setFiltro] = useState<EstadoPartido | 'todos'>('todos');
     const { partidos, cargando, error } = usePartidos(
-        filtro === 'todos' ? {} : { estado: filtro },
+        filtro === 'todos' ? { torneoId } : { torneoId, estado: filtro },
     );
     const { equipos } = useEquipos();
     const sets = useSetsDeVarios(partidos.map((p) => p.id));
@@ -26,10 +28,9 @@ export function PaginaPartidos() {
     const nombreDe = (id: string) => equipos.find((e) => e.id === id)?.nombre ?? id;
 
     return (
-        <main>
+        <>
             <section className="panel">
-                <h1>Partidos</h1>
-                <nav className="tabs">
+                <nav className="tabs tabs-internas">
                     {FILTROS.map((f) => (
                         <button
                             key={f.id}
@@ -64,6 +65,6 @@ export function PaginaPartidos() {
                     )}
                 </section>
             )}
-        </main>
+        </>
     );
 }

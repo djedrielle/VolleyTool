@@ -24,6 +24,9 @@ export type Contadores = {
     recepcionesPerfectas: number;
     recepcionesFueraSistema: number;
     recepcionesErradas: number;
+    colocacionesTotales: number;
+    colocacionesOk: number;
+    colocacionesErradas: number;
 };
 
 export type MetricasJugadorPartido = Contadores & {
@@ -54,6 +57,11 @@ export type TotalesJugador = Contadores & {
     partidos: number;
     setsJugados: number;
     puntos: number;
+    // Las dos medidas de valor las calcula el dominio, no la pantalla:
+    // así todos los clientes ordenan por lo mismo.
+    balance: number;
+    contribucion: number;
+    contribucionPorSet: number;
 };
 
 export type TotalesEquipo = Contadores & {

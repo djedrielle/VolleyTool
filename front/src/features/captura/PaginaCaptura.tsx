@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { usePartidos } from '../partidos/usePartidos';
 import { useEquipos } from '../equipos/useEquipos';
+import { useRutas, useTorneoId } from '../torneos/rutas';
 import type { EstadoPartido } from '../../api/partidos';
 
 const ETIQUETA_ESTADO: Record<EstadoPartido, string> = {
@@ -28,14 +29,16 @@ const hora = (iso: string) =>
 // capturar. Se ordenan por cercanía a hoy, que es casi siempre el que el
 // capturador anda buscando.
 export function PaginaCaptura() {
-    const { partidos, cargando, error } = usePartidos();
+    const torneoId = useTorneoId();
+    const r = useRutas();
+    const { partidos, cargando, error } = usePartidos({ torneoId });
     const { equipos } = useEquipos();
     // La hora se toma una sola vez al montar: si no, el orden bailaría
     // en cada render.
     const [ahora] = useState(() => Date.now());
 
-    if (cargando) return <p>Cargando partidos...</p>;
-    if (error) return <p>Error: {error}</p>;
+    if (cargando) return <section className="panel"><p>Cargando partidos...</p></section>;
+    if (error) return <section className="panel"><p>Error: {error}</p></section>;
 
     const nombreDe = (id: string) => equipos.find((e) => e.id === id)?.nombre ?? id;
 
@@ -45,20 +48,20 @@ export function PaginaCaptura() {
     );
 
     return (
-        <main>
+        <>
             <section className="panel">
-                <h1>Captura en vivo</h1>
+                <h2>Captura en vivo</h2>
                 <p>Escogé el partido que vas a capturar.</p>
             </section>
 
             {ordenados.length === 0 ? (
                 <section className="panel">
-                    <p>Todavía no hay partidos programados.</p>
+                    <p className="vacio">Este torneo todavía no tiene partidos programados.</p>
                 </section>
             ) : (
                 <div className="grid-tarjetas">
                     {ordenados.map((p) => (
-                        <Link key={p.id} to={`/captura/${p.id}`} className="tarjeta tarjeta-partido">
+                        <Link key={p.id} to={r.capturaPartido(p.id)} className="tarjeta tarjeta-partido">
                             <div className="tp-meta">
                                 <span>
                                     {fecha(p.fechaHora)} · {hora(p.fechaHora)}
@@ -83,6 +86,6 @@ export function PaginaCaptura() {
                     ))}
                 </div>
             )}
-        </main>
+        </>
     );
 }
