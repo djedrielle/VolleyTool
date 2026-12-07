@@ -14,13 +14,13 @@ export function plantillaRoutes(service: PlantillaService) {
 
     app.post<{ Body: NuevaPlantilla }>(
       '/',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req, reply) => reply.code(201).send(await service.crear(req.body)),
     );
 
     app.patch<{ Params: { id: string }; Body: Partial<NuevaPlantilla> }>(
       '/:id',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req) => service.actualizar(req.params.id, req.body),
     );
   };

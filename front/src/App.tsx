@@ -13,16 +13,24 @@ import { PaginaTops } from './features/tops/PaginaTops'
 import { PaginaLogin } from './features/auth/PaginaLogin'
 import { PaginaCaptura } from './features/captura/PaginaCaptura'
 import { PaginaCapturaPartido } from './features/captura/PaginaCapturaPartido'
+import { LayoutAdmin } from './features/admin/LayoutAdmin'
+import { PaginaEquiposAdmin } from './features/admin/PaginaEquiposAdmin'
+import { PaginaTorneosAdmin } from './features/admin/PaginaTorneosAdmin'
+import { PaginaPartidosAdmin } from './features/admin/PaginaPartidosAdmin'
+import { PaginaJugadorasAdmin } from './features/admin/PaginaJugadorasAdmin'
+import { PaginaUsuariosAdmin } from './features/admin/PaginaUsuariosAdmin'
 import { RutaProtegida } from './components/RutaProtegida'
 import { useAuth } from './features/auth/AuthContext'
 import type { Rol } from './api/auth'
 
-const ROLES_CAPTURA: Rol[] = ['capturador', 'administrador'];
+const ROLES_CAPTURA: Rol[] = ['equipo', 'super_admin'];
+const ROLES_ADMIN: Rol[] = ['admin', 'super_admin'];
 
 // La navegación vive DENTRO del torneo (ver LayoutTorneo), no acá
 // arriba: la cabecera global solo guarda la marca y la sesión.
 function App() {
   const { usuario, logout } = useAuth();
+  const esAdmin = usuario !== null && ROLES_ADMIN.includes(usuario.rol);
 
   return (
     <>
@@ -31,6 +39,11 @@ function App() {
           VolleyTool <span className="badge-cr">CR</span>
         </Link>
         <nav className="principal">
+          {esAdmin && (
+            <NavLink to="/admin" className={({ isActive }) => (isActive ? 'activo' : '')}>
+              Administración
+            </NavLink>
+          )}
           {usuario ? (
             <button type="button" onClick={logout}>Salir ({usuario.email})</button>
           ) : (
@@ -70,6 +83,31 @@ function App() {
             element={
               <RutaProtegida roles={ROLES_CAPTURA}>
                 <PaginaCapturaPartido />
+              </RutaProtegida>
+            }
+          />
+        </Route>
+
+        {/* La administración vive fuera de la navegación por torneo:
+            acá se administra el catálogo completo. */}
+        <Route
+          path="/admin"
+          element={
+            <RutaProtegida roles={ROLES_ADMIN}>
+              <LayoutAdmin />
+            </RutaProtegida>
+          }
+        >
+          <Route index element={<PaginaEquiposAdmin />} />
+          <Route path="equipos" element={<PaginaEquiposAdmin />} />
+          <Route path="torneos" element={<PaginaTorneosAdmin />} />
+          <Route path="partidos" element={<PaginaPartidosAdmin />} />
+          <Route path="jugadores" element={<PaginaJugadorasAdmin />} />
+          <Route
+            path="usuarios"
+            element={
+              <RutaProtegida roles={['super_admin']}>
+                <PaginaUsuariosAdmin />
               </RutaProtegida>
             }
           />

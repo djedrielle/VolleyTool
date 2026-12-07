@@ -17,7 +17,7 @@ export function equipoRoutes(service: EquipoService) {
 
     app.post<{ Body: NuevoEquipo }>(
       '/',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req, reply) => {
         const creado = await service.crear(req.body);
         return reply.code(201).send(creado);
@@ -26,7 +26,7 @@ export function equipoRoutes(service: EquipoService) {
 
     app.patch<{ Params: { id: string }; Body: Partial<NuevoEquipo> }>(
       '/:id',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req) => service.actualizar(req.params.id, req.body),
     );
   };

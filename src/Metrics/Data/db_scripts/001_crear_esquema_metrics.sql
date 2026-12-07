@@ -55,8 +55,9 @@ CREATE TYPE metrics.resultado_accion AS ENUM (
 
 
 /* Roles del sistema. La autenticacion (login) la maneja Core; la
-   autorizacion por rol la aplican los guards de cada ruta. */
-CREATE TYPE metrics.rol AS ENUM ('usuario_normal', 'capturador', 'administrador');
+   autorizacion por rol la aplican los guards de cada ruta. `alcance`
+   es el equipo al que se limita un usuario con rol `equipo`. */
+CREATE TYPE metrics.rol AS ENUM ('usuario', 'equipo', 'admin', 'super_admin');
 
 
 /* ============================ IDENTIDAD ============================ */
@@ -68,7 +69,7 @@ CREATE TABLE metrics.usuario (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email            text NOT NULL UNIQUE,
   hash_contrasena  text NOT NULL,
-  rol              metrics.rol NOT NULL DEFAULT 'usuario_normal',
+  rol              metrics.rol NOT NULL DEFAULT 'usuario',
   alcance          uuid,
   creado_en        timestamptz NOT NULL DEFAULT now()
 );
@@ -268,9 +269,14 @@ CREATE TABLE metrics.accion (
 );
 
 /* Solo las acciones vigentes ocupan una posicion en el rally;
-   las correcciones repiten rally y orden a proposito. */
+   las correcciones repiten rally y orden a proposito.
+
+   El equipo entra en la llave porque los dos equipos de un partido
+   pueden capturar el mismo set AL MISMO TIEMPO y POR SEPARADO: cada uno
+   lleva su propia planilla, con su propia numeracion de rallies. Sin el
+   equipo en el indice, la segunda planilla chocaria con la primera. */
 CREATE UNIQUE INDEX accion_posicion_unica
-  ON metrics.accion (set_id, rally, orden_en_rally)
+  ON metrics.accion (set_id, equipo_id, rally, orden_en_rally)
   WHERE corrige_accion_id IS NULL;
 
 

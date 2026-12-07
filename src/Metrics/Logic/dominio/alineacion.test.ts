@@ -35,20 +35,29 @@ function acc(over: Partial<Accion>): Accion {
   };
 }
 
-// Un rally: saque del que le toca y el punto para quien lo gana.
+// Un rally visto por LAS DOS planillas. Desde que los dos equipos
+// pueden capturar el mismo set por separado, cada uno registra todos
+// los rallies desde su lado: el que saca anota su saque, el que recibe
+// anota su recepción, y los dos anotan quién se llevó el punto.
 function rally(numero: number, saca: string, gana: string): Accion[] {
-  return [
-    acc({ id: `s${numero}`, rally: numero, equipoId: saca, tipo: 'saque', resultado: 'recibido' }),
+  return ['e1', 'e2'].flatMap((equipo) => [
     acc({
-      id: `p${numero}`,
+      id: `${equipo}s${numero}`,
+      rally: numero,
+      equipoId: equipo,
+      tipo: equipo === saca ? 'saque' : 'recepcion',
+      resultado: equipo === saca ? 'recibido' : 'perfecta',
+    }),
+    acc({
+      id: `${equipo}p${numero}`,
       rally: numero,
       ordenEnRally: 2,
-      equipoId: gana,
-      tipo: 'ataque',
-      resultado: 'punto_directo',
+      equipoId: equipo,
+      tipo: equipo === gana ? 'ataque' : 'defensa',
+      resultado: equipo === gana ? 'punto_directo' : 'error',
       puntoParaEquipoId: gana,
     }),
-  ];
+  ]);
 }
 
 function alin(over: Partial<Alineacion>): Alineacion {
@@ -134,6 +143,43 @@ describe('rotacionRelativa', () => {
     ];
     expect(rotacionRelativa('e1', acciones)).toBe(4);
     expect(rotacionRelativa('e2', acciones)).toBe(4);
+  });
+
+  // La propiedad que hace posible la captura simultánea: lo que anota
+  // un equipo no puede mover la rotación del otro. Si las dos planillas
+  // se mezclaran, cada punto se contaría dos veces.
+  it('la planilla de un equipo no altera la rotación del otro', () => {
+    const soloE1 = [
+      acc({ id: 'a1', rally: 1, equipoId: 'e1', tipo: 'recepcion', resultado: 'perfecta' }),
+      acc({
+        id: 'a2',
+        rally: 1,
+        ordenEnRally: 2,
+        equipoId: 'e1',
+        tipo: 'ataque',
+        resultado: 'punto_directo',
+        puntoParaEquipoId: 'e1',
+      }),
+    ];
+    // e2 agrega su propia planilla del MISMO rally, con su numeración.
+    const conAmbas = [
+      ...soloE1,
+      acc({ id: 'b1', rally: 1, equipoId: 'e2', tipo: 'saque', resultado: 'recibido' }),
+      acc({
+        id: 'b2',
+        rally: 1,
+        ordenEnRally: 2,
+        equipoId: 'e2',
+        tipo: 'defensa',
+        resultado: 'error',
+        puntoParaEquipoId: 'e1',
+      }),
+    ];
+
+    expect(rotacionRelativa('e1', conAmbas)).toBe(rotacionRelativa('e1', soloE1));
+    expect(rotacionRelativa('e1', conAmbas)).toBe(2);
+    // e2 sacó y perdió el punto: no rota.
+    expect(rotacionRelativa('e2', conAmbas)).toBe(1);
   });
 
   // Capturando un solo equipo, el saque del rival no queda registrado:

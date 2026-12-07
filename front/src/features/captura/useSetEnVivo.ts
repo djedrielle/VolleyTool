@@ -64,7 +64,10 @@ export function useSetEnVivo(
         aplicarCancha(canchas.find((c) => c.equipoId === miEquipoId));
     }
 
-    const log = vigentes(acciones);
+    // Solo MI planilla. El rival puede estar capturando el mismo set al
+    // mismo tiempo, y su registro anota los mismos puntos desde su lado:
+    // contarlos todos duplicaría el marcador.
+    const log = vigentes(acciones).filter((a) => a.equipoId === miEquipoId);
     const puntosMios = log.filter((a) => a.puntoParaEquipoId === miEquipoId).length;
     const puntosRival = log.filter((a) => a.puntoParaEquipoId === rivalId).length;
 
@@ -78,7 +81,9 @@ export function useSetEnVivo(
     // una acción deshecha sigue ahí ocupando el suyo: si repitiéramos el
     // número, el siguiente registro chocaría. Se toma entonces el último
     // lugar ocupado del rally, no el último vigente.
-    const ocupados = acciones.filter((a) => !a.corrigeAccionId && a.rally === rally);
+    const ocupados = acciones.filter(
+        (a) => !a.corrigeAccionId && a.equipoId === miEquipoId && a.rally === rally,
+    );
     const ordenEnRally = ocupados.length
         ? Math.max(...ocupados.map((a) => a.ordenEnRally)) + 1
         : 1;
@@ -113,7 +118,7 @@ export function useSetEnVivo(
         setEnviando(true);
         setError(null);
         try {
-            const anulacion = await deshacerAccion(setId);
+            const anulacion = await deshacerAccion(setId, miEquipoId);
             setAcciones((prev) => [...prev, anulacion]);
             await refrescarCancha();
         } catch (e) {

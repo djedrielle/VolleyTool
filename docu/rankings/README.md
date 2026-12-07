@@ -80,25 +80,6 @@ alguien con 12.
 
 ---
 
-## Por qué descartamos la primera fórmula
-
-Se consideró y se descartó esta:
-
-```
-(puntos a favor − puntos en contra) + defensas + (2·perfectas + regulares − erradas)
-```
-
-Por cuatro razones, documentadas acá para que no vuelva a proponerse:
-
-1. **Doble castigo.** Las recepciones erradas ya están dentro de "puntos en contra" (un ace en
-   contra *es* un punto del rival) y se volvían a restar en el bloque de recepción.
-2. **La recepción dominaba la escala.** Con números realistas de un set, una líbero sacaba
-   **+8.5** contra **+1.6** de una central. Cualquiera que recibiera le sacaba 5× a quien no.
-3. **Las recepciones regulares sumaban**, por el motivo del punto 2 de la sección anterior.
-4. **No normalizaba por tiempo jugado.**
-
----
-
 ## Los ocho rankings
 
 | Ranking | Ordena por | Mínimo sobre | Columnas de contexto |

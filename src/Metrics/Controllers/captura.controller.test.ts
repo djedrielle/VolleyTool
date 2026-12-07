@@ -10,6 +10,7 @@ import {
   type AlineacionRepo,
   type Proyector,
 } from '../Logic/captura/captura.service.js';
+import type { CoreClient } from '../Logic/core-client.js';
 import type { Accion, NuevaAccion } from '../Logic/dominio/accion.js';
 import type { SetPartido, NuevoSet } from '../Logic/dominio/set-partido.js';
 import type {
@@ -40,6 +41,12 @@ class SetsFalso implements SetPartidoRepo {
   }
   async listarPorPartidos(partidoIds: string[]) {
     return this.datos.filter((s) => partidoIds.includes(s.partidoId));
+  }
+  async reabrir(id: string) {
+    const s = this.datos.find((x) => x.id === id);
+    if (!s) return null;
+    s.cerrado = false;
+    return s;
   }
   async cerrar(id: string, marcador: { puntosCasa: number; puntosVisita: number }) {
     const s = this.datos.find((x) => x.id === id);
@@ -110,13 +117,26 @@ class ProyectorFalso implements Proyector {
 }
 
 const TOKENS: Record<string, string> = {
-  usuario_normal: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario_normal', alcance: null })}`,
-  capturador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'capturador', alcance: null })}`,
-  administrador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'administrador', alcance: null })}`,
+  usuario: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario', alcance: null })}`,
+  equipo: `Bearer ${await firmarToken({ sub: 'u1', rol: 'equipo', alcance: 'e1' })}`,
+  equipo2: `Bearer ${await firmarToken({ sub: 'u5', rol: 'equipo', alcance: 'e2' })}`,
+  // Un equipo que NO juega el partido: sirve para probar el alcance.
+  ajeno: `Bearer ${await firmarToken({ sub: 'u2', rol: 'equipo', alcance: 'eAjeno' })}`,
+  admin: `Bearer ${await firmarToken({ sub: 'u3', rol: 'admin', alcance: null })}`,
+  super_admin: `Bearer ${await firmarToken({ sub: 'u4', rol: 'super_admin', alcance: null })}`,
 };
 function bearer(rol: string): string {
   return TOKENS[rol]!;
 }
+
+// Core visto desde Metrics: el partido 'p1' lo juegan eCasa y eVisita.
+// Es lo que deja probar el alcance sin levantar el otro dominio.
+const coreFalso: CoreClient = {
+  obtenerPartido: async (id) =>
+    id === 'p1' ? { id: 'p1', torneoId: 't1', equipoCasaId: 'e1', equipoVisitaId: 'e2' } : null,
+  partidosDeTorneo: async () => [],
+  marcarFinalizado: async () => {},
+};
 
 async function montar() {
   const acciones = new AccionesFalso();
@@ -126,7 +146,7 @@ async function montar() {
   const app = Fastify({ logger: false });
   configurarApp(app);
   await app.register(
-    capturaRoutes(new CapturaService(acciones, sets, alineaciones, proyector)),
+    capturaRoutes(new CapturaService(acciones, sets, alineaciones, proyector, coreFalso)),
     { prefix: '/captura' },
   );
   return { app, acciones, alineaciones, proyector };
@@ -138,7 +158,7 @@ async function abrirSet(app: FastifyInstance): Promise<string> {
   const res = await app.inject({
     method: 'POST',
     url: '/captura/sets',
-    headers: { authorization: bearer('capturador') },
+    headers: { authorization: bearer('equipo') },
     payload: { partidoId: 'p1', numero: 1 },
   });
   return res.json<{ id: string }>().id;
@@ -164,7 +184,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/acciones`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: accionValida,
     });
     expect(res.statusCode).toBe(201);
@@ -178,7 +198,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/acciones`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { ...accionValida, tipo: 'ataque', resultado: 'ace' },
     });
     expect(res.statusCode).toBe(400);
@@ -190,7 +210,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/captura/sets/no-existe/acciones',
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: accionValida,
     });
     expect(res.statusCode).toBe(404);
@@ -214,7 +234,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/cerrar`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { puntosCasa: 25, puntosVisita: 20 },
     });
     expect(res.statusCode).toBe(200);
@@ -229,7 +249,7 @@ describe('captura controller', () => {
     const reg = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/acciones`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: accionValida,
     });
     const accionId = reg.json<{ id: string }>().id;
@@ -237,7 +257,8 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/deshacer`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
+      payload: { equipoId: 'e1' },
     });
     expect(res.statusCode).toBe(201);
     expect(res.json<{ corrigeAccionId: string }>().corrigeAccionId).toBe(accionId);
@@ -247,11 +268,13 @@ describe('captura controller', () => {
   it('deduce la rotación cuando el body no la manda', async () => {
     const { app, acciones } = await montar();
     const setId = await abrirSet(app);
+    // Cada equipo registra con SU cuenta: desde que la captura tiene
+    // alcance, la de e1 no puede anotar acciones de e2.
     const registrar = (body: Record<string, unknown>) =>
       app.inject({
         method: 'POST',
         url: `/captura/sets/${setId}/acciones`,
-        headers: { authorization: bearer('capturador') },
+        headers: { authorization: bearer(body.equipoId === 'e2' ? 'equipo2' : 'equipo') },
         payload: body,
       });
 
@@ -289,7 +312,7 @@ describe('captura controller', () => {
     await app.inject({
       method: 'PUT',
       url: `/captura/sets/${setId}/alineacion`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { equipoId: 'e1', jugadores },
     });
 
@@ -297,7 +320,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/acciones`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { ...accionSinRotacion, equipoId: 'e1', rally: 1, ordenEnRally: 1 },
     });
     expect(res.json<{ rotacion: number }>().rotacion).toBe(3);
@@ -314,7 +337,7 @@ describe('captura controller', () => {
     const declarar = await app.inject({
       method: 'PUT',
       url: `/captura/sets/${setId}/alineacion`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { equipoId: 'e1', jugadores: [...TITULARES, { jugadorId: 'lib', esLibero: true }] },
     });
     expect(declarar.statusCode).toBe(200);
@@ -335,7 +358,7 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'PUT',
       url: `/captura/sets/${setId}/alineacion`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { equipoId: 'e1', jugadores: TITULARES.slice(0, 4) },
     });
     expect(res.statusCode).toBe(400);
@@ -348,14 +371,14 @@ describe('captura controller', () => {
     await app.inject({
       method: 'PUT',
       url: `/captura/sets/${setId}/alineacion`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { equipoId: 'e1', jugadores: TITULARES },
     });
 
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/cambios`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { equipoId: 'e1', saleJugadorId: 'j4', entraJugadorId: 'j99', rally: 7 },
     });
 
@@ -374,7 +397,8 @@ describe('captura controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/captura/sets/${setId}/deshacer`,
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
+      payload: { equipoId: 'e1' },
     });
     expect(res.statusCode).toBe(400);
     await app.close();

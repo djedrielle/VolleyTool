@@ -50,6 +50,17 @@ export class DrizzleSetPartidoRepo implements SetPartidoRepo {
     return filas.map(aDominio);
   }
 
+  // Reabrir no borra nada: el set vuelve a admitir acciones y el
+  // marcador se vuelve a fijar cuando se cierre otra vez.
+  async reabrir(id: string): Promise<SetPartido | null> {
+    const [fila] = await this.db
+      .update(setPartido)
+      .set({ cerrado: false })
+      .where(eq(setPartido.id, id))
+      .returning();
+    return fila ? aDominio(fila) : null;
+  }
+
   async cerrar(
     id: string,
     marcador: { puntosCasa: number; puntosVisita: number },

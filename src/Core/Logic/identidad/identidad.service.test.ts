@@ -25,14 +25,38 @@ class RepoFalso implements UsuarioRepo {
   async buscarPorEmail(email: string) {
     return this.datos.find((u) => u.email === email) ?? null;
   }
+  async obtener(id: string) {
+    const u = this.datos.find((x) => x.id === id);
+    if (!u) return null;
+    const { hashContrasena: _omit, ...pub } = u;
+    return pub;
+  }
+  async listar() {
+    return this.datos.map(({ hashContrasena: _omit, ...pub }) => pub);
+  }
+  async actualizar(
+    id: string,
+    cambios: { rol?: Rol; alcance?: string | null; hashContrasena?: string },
+  ) {
+    const u = this.datos.find((x) => x.id === id);
+    if (!u) return null;
+    Object.assign(u, cambios);
+    const { hashContrasena: _omit, ...pub } = u;
+    return pub;
+  }
+  async borrar(id: string) {
+    const antes = this.datos.length;
+    this.datos = this.datos.filter((x) => x.id !== id);
+    return this.datos.length < antes;
+  }
 }
 
 describe('IdentidadService', () => {
   it('crea un usuario y permite loguear con la clave correcta', async () => {
     const svc = new IdentidadService(new RepoFalso());
-    await svc.crear({ email: 'a@b.cr', contrasena: 'clave1234', rol: 'administrador' });
+    await svc.crear({ email: 'a@b.cr', contrasena: 'clave1234', rol: 'admin' });
     const { token, usuario } = await svc.login('a@b.cr', 'clave1234');
-    expect(usuario.rol).toBe('administrador');
+    expect(usuario.rol).toBe('admin');
     expect((await verificarToken(token)).sub).toBe(usuario.id);
   });
 

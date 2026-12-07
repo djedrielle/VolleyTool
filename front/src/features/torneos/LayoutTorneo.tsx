@@ -4,7 +4,7 @@ import { useRutas, useTorneoId } from './rutas';
 import { useAuth } from '../auth/AuthContext';
 import type { Rol } from '../../api/auth';
 
-const ROLES_CAPTURA: Rol[] = ['capturador', 'administrador'];
+const ROLES_CAPTURA: Rol[] = ['equipo', 'super_admin'];
 
 // El marco de un torneo: su encabezado y la barra de pestañas. Todo lo
 // que se navega adentro (equipos, partidos, scouting, captura) se pinta

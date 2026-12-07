@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { usePartidos } from '../partidos/usePartidos';
 import { useEquipos } from '../equipos/useEquipos';
 import { useRutas, useTorneoId } from '../torneos/rutas';
+import { useAuth } from '../auth/AuthContext';
 import type { EstadoPartido } from '../../api/partidos';
 
 const ETIQUETA_ESTADO: Record<EstadoPartido, string> = {
@@ -31,7 +32,13 @@ const hora = (iso: string) =>
 export function PaginaCaptura() {
     const torneoId = useTorneoId();
     const r = useRutas();
-    const { partidos, cargando, error } = usePartidos({ torneoId });
+    const { usuario } = useAuth();
+    // Una cuenta de equipo solo ve sus propios partidos. El backend lo
+    // exige igual; acotarlo acá evita ofrecer lo que va a dar 403.
+    const { partidos, cargando, error } = usePartidos({
+        torneoId,
+        ...(usuario?.alcance ? { equipoId: usuario.alcance } : {}),
+    });
     const { equipos } = useEquipos();
     // La hora se toma una sola vez al montar: si no, el orden bailaría
     // en cada render.
@@ -56,7 +63,11 @@ export function PaginaCaptura() {
 
             {ordenados.length === 0 ? (
                 <section className="panel">
-                    <p className="vacio">Este torneo todavía no tiene partidos programados.</p>
+                    <p className="vacio">
+                        {usuario?.alcance
+                            ? 'Tu equipo no tiene partidos en este torneo.'
+                            : 'Este torneo todavía no tiene partidos programados.'}
+                    </p>
                 </section>
             ) : (
                 <div className="grid-tarjetas">

@@ -85,10 +85,17 @@ function equipoQueAbre(acciones: Accion[]): string | null {
 // cada vez que gana un punto SIN estar sacando (el side-out); si gana con
 // su propio saque se queda igual. No hace falta la alineación para
 // contarlo, basta con la seguidilla de puntos.
+//
+// Se cuenta SOLO sobre las acciones del propio equipo. Los dos equipos
+// pueden capturar el mismo set por separado, y cada planilla registra
+// todos los rallies desde su lado: los que gana y los que regala. Si se
+// mezclaran las dos, cada punto aparecería dos veces y la rotación
+// saldría al doble.
 function girosDeEquipo(equipoId: string, acciones: Accion[]): number {
-  let sacando = equipoQueAbre(acciones);
+  const propias = acciones.filter((a) => a.equipoId === equipoId);
+  let sacando = equipoQueAbre(propias);
   let giros = 0;
-  for (const a of acciones) {
+  for (const a of propias) {
     const ganador = a.puntoParaEquipoId;
     if (!ganador) continue;
     if (ganador !== sacando) {

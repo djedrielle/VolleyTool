@@ -16,7 +16,10 @@ export function RutaProtegida({ roles, children }: { roles: Rol[]; children: Rea
             <main>
                 <section className="panel panel-estrecho">
                     <h2>Sin permiso</h2>
-                    <p>Esta pantalla es para capturadores. Tu cuenta es de tipo {usuario.rol}.</p>
+                    <p>
+                        Esta pantalla no está disponible para tu tipo de cuenta (
+                        {usuario.rol}).
+                    </p>
                 </section>
             </main>
         );

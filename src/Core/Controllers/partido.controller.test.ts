@@ -41,9 +41,12 @@ class RepoFalso implements PartidoRepo {
 }
 
 const TOKENS: Record<string, string> = {
-  usuario_normal: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario_normal', alcance: null })}`,
-  capturador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'capturador', alcance: null })}`,
-  administrador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'administrador', alcance: null })}`,
+  usuario: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario', alcance: null })}`,
+  equipo: `Bearer ${await firmarToken({ sub: 'u1', rol: 'equipo', alcance: 'eCasa' })}`,
+  // Un equipo que NO juega el partido: sirve para probar el alcance.
+  ajeno: `Bearer ${await firmarToken({ sub: 'u2', rol: 'equipo', alcance: 'eAjeno' })}`,
+  admin: `Bearer ${await firmarToken({ sub: 'u3', rol: 'admin', alcance: null })}`,
+  super_admin: `Bearer ${await firmarToken({ sub: 'u4', rol: 'super_admin', alcance: null })}`,
 };
 function bearer(rol: string): string {
   return TOKENS[rol]!;
@@ -62,7 +65,7 @@ describe('partido controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/partidos',
-      headers: { authorization: bearer('administrador') },
+      headers: { authorization: bearer('admin') },
       payload: {
         torneoId: 't1',
         fechaHora: '2026-06-12T19:30:00Z',
@@ -82,7 +85,7 @@ describe('partido controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/partidos',
-      headers: { authorization: bearer('administrador') },
+      headers: { authorization: bearer('admin') },
       payload: {
         torneoId: 't1',
         fechaHora: '2026-06-12T19:30:00Z',

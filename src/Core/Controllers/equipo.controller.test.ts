@@ -35,12 +35,13 @@ class RepoFalso implements EquipoRepo {
   }
 }
 
-// Token de prueba: header.payload.firma con el payload en base64url.
-// autenticar() todavía no verifica la firma, así que basta el payload.
 const TOKENS: Record<string, string> = {
-  usuario_normal: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario_normal', alcance: null })}`,
-  capturador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'capturador', alcance: null })}`,
-  administrador: `Bearer ${await firmarToken({ sub: 'u1', rol: 'administrador', alcance: null })}`,
+  usuario: `Bearer ${await firmarToken({ sub: 'u1', rol: 'usuario', alcance: null })}`,
+  equipo: `Bearer ${await firmarToken({ sub: 'u1', rol: 'equipo', alcance: 'eCasa' })}`,
+  // Un equipo que NO juega el partido: sirve para probar el alcance.
+  ajeno: `Bearer ${await firmarToken({ sub: 'u2', rol: 'equipo', alcance: 'eAjeno' })}`,
+  admin: `Bearer ${await firmarToken({ sub: 'u3', rol: 'admin', alcance: null })}`,
+  super_admin: `Bearer ${await firmarToken({ sub: 'u4', rol: 'super_admin', alcance: null })}`,
 };
 function bearer(rol: string): string {
   return TOKENS[rol]!;
@@ -78,7 +79,7 @@ describe('equipo controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/equipos',
-      headers: { authorization: bearer('capturador') },
+      headers: { authorization: bearer('equipo') },
       payload: { nombre: 'Volcanes', corto: 'VOL', categoria: 'femenino' },
     });
     expect(res.statusCode).toBe(403);
@@ -90,7 +91,7 @@ describe('equipo controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/equipos',
-      headers: { authorization: bearer('administrador') },
+      headers: { authorization: bearer('admin') },
       payload: { nombre: 'Volcanes', corto: 'VOL', categoria: 'femenino' },
     });
     expect(res.statusCode).toBe(201);
@@ -103,7 +104,7 @@ describe('equipo controller', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/equipos',
-      headers: { authorization: bearer('administrador') },
+      headers: { authorization: bearer('admin') },
       payload: { nombre: '', corto: 'A', categoria: 'femenino' },
     });
     expect(res.statusCode).toBe(400);

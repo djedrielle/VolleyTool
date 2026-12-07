@@ -10,14 +10,14 @@ export function metricasRoutes(proyeccion: ProyeccionService, consultas: Consult
     // un set ya lo dispara solo; esto queda para reprocesar a mano.
     app.post<{ Params: { partidoId: string } }>(
       '/partidos/:partidoId/recalcular',
-      { preHandler: requireRole('capturador', 'administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req) => proyeccion.proyectarPartido(req.params.partidoId),
     );
 
     // Rehace solo la tabla de posiciones del torneo.
     app.post<{ Params: { torneoId: string } }>(
       '/torneos/:torneoId/recalcular',
-      { preHandler: requireRole('capturador', 'administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req) => proyeccion.proyectarTorneo(req.params.torneoId),
     );
 

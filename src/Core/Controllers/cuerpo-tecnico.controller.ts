@@ -13,13 +13,13 @@ export function cuerpoTecnicoRoutes(service: CuerpoTecnicoService) {
 
     app.post<{ Body: NuevoCuerpoTecnico }>(
       '/',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req, reply) => reply.code(201).send(await service.crear(req.body)),
     );
 
     app.patch<{ Params: { id: string }; Body: Partial<NuevoCuerpoTecnico> }>(
       '/:id',
-      { preHandler: requireRole('administrador') },
+      { preHandler: requireRole('admin', 'super_admin') },
       async (req) => service.actualizar(req.params.id, req.body),
     );
   };

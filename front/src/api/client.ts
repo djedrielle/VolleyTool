@@ -39,6 +39,29 @@ export async function apiPost<T>(ruta: string, cuerpo: unknown): Promise<T> {
     return res.json() as Promise<T>;
 }
 
+export async function apiPatch<T>(ruta: string, cuerpo: unknown): Promise<T> {
+    const res = await fetch(`${BASE_URL}${ruta}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...autorizacion() },
+        body: JSON.stringify(cuerpo),
+    });
+    if (!res.ok) {
+        throw await fallo(res);
+    }
+    return res.json() as Promise<T>;
+}
+
+// Los DELETE responden 204 sin cuerpo, así que no se intenta leer JSON.
+export async function apiDelete(ruta: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}${ruta}`, {
+        method: 'DELETE',
+        headers: { ...autorizacion() },
+    });
+    if (!res.ok) {
+        throw await fallo(res);
+    }
+}
+
 export async function apiPut<T>(ruta: string, cuerpo: unknown): Promise<T> {
     const res = await fetch(`${BASE_URL}${ruta}`, {
         method: 'PUT',

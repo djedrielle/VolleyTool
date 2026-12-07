@@ -15,6 +15,7 @@ import {
   zonaInicialArmador,
   posicionesEnCancha,
 } from '../dominio/alineacion.js';
+import type { CoreClient } from '../core-client.js';
 import { ErrorValidacion, NoEncontrado } from '../../../shared/errors.js';
 
 // Puerto append-only: registrar y leer, nada de editar/borrar.
@@ -42,6 +43,7 @@ export interface SetPartidoRepo {
     id: string,
     marcador: { puntosCasa: number; puntosVisita: number },
   ): Promise<SetPartido | null>;
+  reabrir(id: string): Promise<SetPartido | null>;
 }
 
 // La captura dispara la proyección al cerrar el set (la flecha
@@ -59,7 +61,23 @@ export class CapturaService {
     private readonly sets: SetPartidoRepo,
     private readonly alineaciones: AlineacionRepo,
     private readonly proyector: Proyector,
+    private readonly core: CoreClient,
   ) {}
+
+  // Quiénes juegan el partido. Es lo que necesita el controller para
+  // decidir si quien captura tiene derecho a tocar este set: el rol
+  // `equipo` solo puede con los partidos de su propio equipo.
+  async equiposDelPartido(partidoId: string): Promise<string[]> {
+    const partido = await this.core.obtenerPartido(partidoId);
+    if (!partido) throw new NoEncontrado('Partido', partidoId);
+    return [partido.equipoCasaId, partido.equipoVisitaId];
+  }
+
+  async equiposDelSet(setId: string): Promise<string[]> {
+    const set = await this.sets.obtener(setId);
+    if (!set) throw new NoEncontrado('Set', setId);
+    return this.equiposDelPartido(set.partidoId);
+  }
 
   async abrirSet(datos: NuevoSet): Promise<SetPartido> {
     const errores = validarNuevoSet(datos);
@@ -174,11 +192,15 @@ export class CapturaService {
     await this.obtenerSet(setId);
 
     const vigentes = accionesVigentes(await this.acciones.listarPorSet(setId));
-    const rally = vigentes.length ? Math.max(...vigentes.map((a) => a.rally)) : 1;
     const alineacion = await this.alineaciones.listarPorSet(setId);
 
     return [...new Set(alineacion.map((a) => a.equipoId))].map((equipoId) => {
       const suya = alineacion.filter((a) => a.equipoId === equipoId);
+      // Cada equipo va por su propia planilla, así que también va por su
+      // propio rally: si uno captura más rápido que el otro, no se
+      // arrastran entre sí.
+      const propias = vigentes.filter((a) => a.equipoId === equipoId);
+      const rally = propias.length ? Math.max(...propias.map((a) => a.rally)) : 1;
       const relativa = rotacionRelativa(equipoId, vigentes);
       const rotacion = rotacionActual(equipoId, vigentes, zonaInicialArmador(suya, equipoId));
       return { equipoId, rally, rotacion, jugadores: posicionesEnCancha(suya, relativa, rally) };
@@ -193,13 +215,15 @@ export class CapturaService {
 
   // Deshacer = anular la última acción vigente del set anexando una fila
   // que la referencia. No se edita ni se borra nada (append-only).
-  async deshacer(setId: string, registradoPor: string | null): Promise<Accion> {
+  // Va por equipo: con los dos capturando el mismo set, deshacer "la
+  // última del set" podría borrarle la jugada al rival.
+  async deshacer(setId: string, equipoId: string, registradoPor: string | null): Promise<Accion> {
     const set = await this.sets.obtener(setId);
     if (!set) throw new NoEncontrado('Set', setId);
     if (set.cerrado) throw new ErrorValidacion(['El set está cerrado; no se puede deshacer.']);
 
     const vigentes = accionesVigentes(await this.acciones.listarPorSet(setId));
-    const ultima = vigentes.at(-1);
+    const ultima = vigentes.filter((a) => a.equipoId === equipoId).at(-1);
     if (!ultima) throw new ErrorValidacion(['No hay acciones que deshacer en este set.']);
 
     return this.acciones.anexar({
@@ -225,6 +249,10 @@ export class CapturaService {
   ): Promise<SetPartido> {
     const set = await this.sets.obtener(setId);
     if (!set) throw new NoEncontrado('Set', setId);
+    // El set se cierra una sola vez. Con los dos equipos capturando, el
+    // segundo en cerrar pisaría el marcador del primero sin que nadie
+    // se entere; mejor avisar. Para corregirlo está `reabrirSet`.
+    if (set.cerrado) throw new ErrorValidacion(['El set ya fue cerrado.']);
 
     const cerrado = await this.sets.cerrar(setId, {
       puntosCasa: marcador.puntosCasa ?? set.puntosCasa,
@@ -234,5 +262,17 @@ export class CapturaService {
 
     await this.proyector.proyectarPartido(set.partidoId);
     return cerrado;
+  }
+
+  // Salida de emergencia del super_admin: si un equipo cerró el set
+  // mientras el otro seguía capturando, hay que poder volver a abrirlo.
+  async reabrirSet(setId: string): Promise<SetPartido> {
+    const set = await this.sets.obtener(setId);
+    if (!set) throw new NoEncontrado('Set', setId);
+    if (!set.cerrado) return set;
+
+    const reabierto = await this.sets.reabrir(setId);
+    if (!reabierto) throw new NoEncontrado('Set', setId);
+    return reabierto;
   }
 }

@@ -2,7 +2,8 @@ import { apiGet, apiPost, apiPut } from './client';
 
 // El camino de ESCRITURA de Metrics. Todo lo que sale de la planilla en
 // vivo pasa por acá; los GET son públicos, los POST/PUT exigen el rol de
-// capturador o administrador (el token lo pone el cliente).
+// equipo que juega (o super_admin), y solo sobre sus propios
+// partidos. El token lo pone el cliente.
 
 export type TipoAccion = 'saque' | 'recepcion' | 'colocacion' | 'ataque' | 'bloqueo' | 'defensa';
 
@@ -128,8 +129,10 @@ export function cancha(setId: string): Promise<CanchaEquipo[]> {
     return apiGet<CanchaEquipo[]>(`/captura/sets/${setId}/cancha`);
 }
 
-export function deshacer(setId: string): Promise<Accion> {
-    return apiPost<Accion>(`/captura/sets/${setId}/deshacer`, {});
+// Deshacer es por equipo: con los dos capturando el mismo set, "la
+// última acción" no es la misma para cada uno.
+export function deshacer(setId: string, equipoId: string): Promise<Accion> {
+    return apiPost<Accion>(`/captura/sets/${setId}/deshacer`, { equipoId });
 }
 
 export function cerrarSet(
